@@ -1,0 +1,171 @@
+// Terrain: biomes, water, height cues and the painted ground layer.
+
+import { WORLD, PALETTE } from './config.js';
+import { makeNoise, clamp } from './random.js';
+import { ROADS } from './world-data.js';
+
+const noise = makeNoise('tideglass-terrain');
+const detail = makeNoise('tideglass-detail');
+
+const LAKE = { x: 1780, y: 1080, rx: 660, ry: 400 };
+
+function ellipseDistance(x, y, e) {
+  const dx = (x - e.x) / e.rx;
+  const dy = (y - e.y) / e.ry;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** The canal winds from the town dock south into the marsh. */
+export function canalDistance(x, y) {
+  const cx = 880 + Math.sin(y * 0.004) * 130 + Math.max(0, y - 1500) * -0.22;
+  return Math.abs(x - cx);
+}
+
+export function biomeAt(x, y) {
+  if (ellipseDistance(x, y, LAKE) < 1) return 'lake';
+  if (y > 980 && y < 2150 && canalDistance(x, y) < 46) return 'canal';
+  if (x > 2350 && y < 760) return 'snow';
+  if (x > 2750 && y > 850 && y < 1550) return 'crystal';
+  if (x > 2400 && y > 1600) return 'dunes';
+  if (x < 1250 && y > 1620) return 'marsh';
+  if (x < 1350 && y < 820) return 'pinewood';
+  if (y < 620 && x > 1350) return 'highland';
+  return 'meadow';
+}
+
+export function isWater(x, y) {
+  const b = biomeAt(x, y);
+  return b === 'lake' || b === 'canal';
+}
+
+/** The Bell Causeway is dry stone even where it crosses the lake. */
+export function onCauseway(x, y) {
+  return Math.abs(y - 760) < 34 && x > 1250 && x < 2320;
+}
+
+export function isSwimmable(x, y) {
+  return isWater(x, y) && !onCauseway(x, y);
+}
+
+export function heightAt(x, y) {
+  const biome = biomeAt(x, y);
+  let h = noise(x, y, 0.0016) * 0.55;
+  if (biome === 'snow') h += 0.75;
+  else if (biome === 'highland') h += 0.45;
+  else if (biome === 'pinewood') h += 0.25;
+  else if (biome === 'dunes') h += Math.abs(Math.sin(x * 0.006 + y * 0.002)) * 0.3;
+  else if (biome === 'lake' || biome === 'canal') h = -0.4;
+  else if (biome === 'marsh') h *= 0.3;
+  return h;
+}
+
+function segmentDistance(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy || 1;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1);
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+
+export function roadDistance(x, y) {
+  let best = Infinity;
+  for (const road of ROADS) {
+    for (let i = 0; i < road.length - 1; i += 1) {
+      const d = segmentDistance(x, y, road[i][0], road[i][1], road[i + 1][0], road[i + 1][1]);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+const BIOME_COLOURS = {
+  meadow: ['#7fbf5e', '#93cf6b', '#6aab52'],
+  pinewood: ['#4d8a5f', '#5d9a6b', '#3f7a52'],
+  marsh: ['#6fae86', '#7fbc94', '#5c9a76'],
+  dunes: ['#ecc987', '#f2d79b', '#e0b96f'],
+  snow: ['#eef6ff', '#ffffff', '#dbeafe'],
+  highland: ['#8fae6d', '#a3bf7d', '#7c9a5e'],
+  crystal: ['#9a8fb8', '#aca0c8', '#877ca6'],
+  lake: ['#37c8d9', '#4fd4e3', '#2ab3cc'],
+  canal: ['#2fb3c9', '#43c3d6', '#249fb5'],
+};
+
+function shade(hex, amount) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = clamp(((n >> 16) & 255) + amount, 0, 255);
+  const g = clamp(((n >> 8) & 255) + amount, 0, 255);
+  const b = clamp((n & 255) + amount, 0, 255);
+  return `rgb(${r},${g},${b})`;
+}
+
+/**
+ * Paint the whole vale once into an offscreen canvas at half scale:
+ * biome fields, lake sparkle, canal, causeway, roads and contour shading.
+ */
+export function paintGroundLayer() {
+  const scale = 0.5;
+  const canvas = document.createElement('canvas');
+  canvas.width = WORLD.width * scale;
+  canvas.height = WORLD.height * scale;
+  const ctx = canvas.getContext('2d');
+  const cell = 14;
+  for (let y = 0; y < WORLD.height; y += cell) {
+    for (let x = 0; x < WORLD.width; x += cell) {
+      const biome = biomeAt(x + cell / 2, y + cell / 2);
+      const colours = BIOME_COLOURS[biome];
+      const pick = Math.floor(detail(x, y, 0.01) * colours.length) % colours.length;
+      let colour = colours[pick];
+      const h = heightAt(x, y);
+      if (biome !== 'lake' && biome !== 'canal') {
+        colour = shade(colour, Math.round((h - 0.45) * 34));
+      }
+      ctx.fillStyle = colour;
+      ctx.fillRect(x * scale, y * scale, cell * scale + 1, cell * scale + 1);
+    }
+  }
+  // Lake depth rings and sparkle.
+  ctx.save();
+  ctx.translate(LAKE.x * scale, LAKE.y * scale);
+  for (const [rx, ry, alpha] of [[660, 400, 0.10], [540, 320, 0.12], [400, 230, 0.14], [250, 140, 0.16]]) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx * scale, ry * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(10, 90, 130, ${alpha})`;
+    ctx.fill();
+  }
+  ctx.restore();
+  // Sandy shore around the lake.
+  ctx.beginPath();
+  ctx.ellipse(LAKE.x * scale, LAKE.y * scale, (LAKE.rx + 16) * scale, (LAKE.ry + 16) * scale, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(238, 214, 160, 0.85)';
+  ctx.lineWidth = 15 * scale;
+  ctx.stroke();
+  // Bell Causeway stone deck.
+  ctx.fillStyle = '#c9b18c';
+  ctx.fillRect(1250 * scale, (760 - 34) * scale, (2320 - 1250) * scale, 68 * scale);
+  ctx.fillStyle = 'rgba(120, 96, 64, 0.55)';
+  for (let x = 1270; x < 2310; x += 64) ctx.fillRect(x * scale, (760 - 34) * scale, 3, 68 * scale);
+  // Roads: pale packed earth with a darker edge.
+  for (const road of ROADS) {
+    for (const [width, style] of [[30, 'rgba(146, 116, 74, 0.75)'], [21, '#e6cf9e']]) {
+      ctx.beginPath();
+      road.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x * scale, y * scale) : ctx.lineTo(x * scale, y * scale)));
+      ctx.strokeStyle = style;
+      ctx.lineWidth = width * scale;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+  // Town plaza and dock.
+  ctx.fillStyle = '#e8d5a8';
+  ctx.beginPath();
+  ctx.ellipse(650 * scale, 1180 * scale, 250 * scale, 190 * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.wood;
+  ctx.fillRect(905 * scale, 1196 * scale, 150 * scale, 34 * scale);
+  ctx.fillStyle = 'rgba(70, 44, 22, 0.6)';
+  for (let x = 915; x < 1050; x += 26) ctx.fillRect(x * scale, 1196 * scale, 3, 34 * scale);
+  return canvas;
+}
+
+export const GROUND_SCALE = 0.5;
