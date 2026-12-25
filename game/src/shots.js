@@ -15,6 +15,7 @@ export function stageScreenshotScene(state, name) {
   state.toastTitle = '';
   state.toastTime = 0;
   state.routeVisible = true;
+  state.cinematic = null;
   state.hazardRings = [];
   state.floaters = [];
   const player = state.player;
@@ -114,53 +115,64 @@ export function stageScreenshotScene(state, name) {
     // One clear exchange: the player dashes out of the tide ring and lands
     // a sword hit (flash, sparks, damage number) while the Warden, staff
     // raised mid-cast, answers with tide-orbs.
-    player.x = 2935; player.y = 505; player.angle = -0.62; player.facing = 1; player.moving = true;
+    player.x = 2905; player.y = 640; player.angle = -0.62; player.facing = 1; player.moving = true;
     player.attackSwing = 0.26; // blade sweeping up through the arc
     player.dashTime = 0.14; // mid-dash through the tide ring
     const warden = state.enemies.find((e) => e.kind === 'warden');
-    warden.x = 3015; warden.y = 485; warden.health = Math.round(warden.maxHealth * 0.62);
+    warden.x = 3035; warden.y = 620; warden.health = Math.round(warden.maxHealth * 0.62);
     warden.state = 'chase'; warden.phase = 2; warden.attackPose = 1; warden.hurtFlash = 0.22;
     state.floaters = [{
-      x: warden.x - 70, y: warden.y - 170, text: '-34', colour: '#ffe9a8',
+      x: warden.x - 86, y: warden.y - 118, text: '-34', colour: '#ffe9a8',
       size: 34, life: 0.95, maxLife: 0.95,
     }];
     state.projectiles = [
-      { x: 2990, y: 375, vx: -200, vy: 95, life: 2, damage: 13 },
-      { x: 2960, y: 420, vx: -230, vy: 40, life: 2, damage: 13 },
-      { x: 3020, y: 335, vx: -160, vy: 140, life: 2, damage: 13 },
+      { x: 2990, y: 485, vx: -200, vy: 95, life: 2, damage: 13 },
+      { x: 2960, y: 530, vx: -230, vy: 40, life: 2, damage: 13 },
+      { x: 3020, y: 445, vx: -160, vy: 140, life: 2, damage: 13 },
     ];
     state.hazardRings = [
-      { x: 2850, y: 520, radius: 112, timer: 0.42, duration: 0.95, damage: 16, kind: 'tide' },
+      { x: 2850, y: 630, radius: 112, timer: 0.42, duration: 0.95, damage: 16, kind: 'tide' },
     ];
     for (let i = 0; i < 20; i += 1) {
       state.particles.trail(player.x - 14 - i * 11, player.y + 16 + Math.sin(i) * 6, 'rgba(255,201,77,0.95)', 5.5);
     }
     state.particles.burst(warden.x - 40, warden.y - 15, '#ffd166', 16, 230, 0.7, 5);
     state.particles.burst(warden.x - 40, warden.y - 15, '#ffffff', 10, 180, 0.6, 4);
-    state.camera = { x: 2945, y: 500, zoom: 1.3 };
+    state.camera = { x: 2935, y: 690, zoom: 1.3 };
     state.dayFraction = 0.56; // deep violet dusk: Warden aura owns the frame
+    state.cinematic = 'boss'; // boss bar + dash prompt only, no minimap/HUD
     state.prompt = 'Dash through the tide ring · Space';
     state.regionEffect = { label: '', detail: '' };
     return;
   }
 
-  // Cover scene: riding the big-sailed Wind-Skiff out of Lantern Canal Town
-  // toward Tideglass Lake. Character, vehicle, landmark, quest, minimap
-  // route all readable at thumbnail size; labels kept to a minimum.
+  // Cover scene: the memory picture. The Wind-Skiff crosses glowing
+  // tide-rings toward the giant Sunken Bell, gold trail leading the eye.
+  // Cinematic UI: title block and one quest line, no minimap or HUD.
   state.questIndex = 1; // Tideglass for the Lamp.
   state.talkedTo.add('elder');
   state.inventory = { shards: 2, herbs: 1, crystals: 0, coins: 12, tonics: 1 };
   state.discovered = new Set(['town', 'lake', 'causeway']);
+  state.routeVisible = false;
+  state.cinematic = 'cover';
   const skiff = state.vehicles[0];
-  skiff.x = 1150; skiff.y = 1135; skiff.angle = -0.28; skiff.speed = 455; skiff.rider = true;
+  skiff.x = 1005; skiff.y = 1635; skiff.angle = -0.42; skiff.speed = 455; skiff.rider = true;
+  state.vehicles.slice(1).forEach((v, i) => { v.x = 300 + i * 140; v.y = 300; });
   player.vehicle = skiff;
   player.x = skiff.x; player.y = skiff.y; player.angle = skiff.angle; player.facing = 1; player.moving = true;
   player.walkCycle = 1.2;
-  state.camera = { x: 1100, y: 1100, zoom: 1.28 };
-  state.dayFraction = 0.5; // dusk: town lanterns and lake lanterns lit
+  state.camera = { x: 1110, y: 1535, zoom: 1.26 };
+  state.dayFraction = 0.52; // blue dusk: deep teal world, amber bell
   state.prompt = '';
-  state.regionEffect = { label: 'Lake wind · TAILWIND', detail: 'Sail speed up' };
-  for (let i = 0; i < 26; i += 1) {
-    state.particles.trail(skiff.x - 80 - i * 11, skiff.y + 34 + Math.sin(i * 1.6) * 18, 'rgba(255,255,255,0.92)', 5);
+  state.regionEffect = { label: '', detail: '' };
+  // Golden tide trail from the skiff's wake curving to the bell.
+  for (let i = 0; i < 44; i += 1) {
+    const t = i / 43;
+    const tx = skiff.x - 70 + t * 330;
+    const ty = skiff.y + 36 - t * 120 + Math.sin(t * 5.2) * 26;
+    state.particles.trail(tx, ty, i % 3 ? 'rgba(255,201,77,0.95)' : 'rgba(103,232,249,0.95)', 5.5 - t * 2);
+  }
+  for (let i = 0; i < 20; i += 1) {
+    state.particles.trail(skiff.x - 80 - i * 12, skiff.y + 40 + Math.sin(i * 1.6) * 16, 'rgba(255,255,255,0.92)', 5);
   }
 }

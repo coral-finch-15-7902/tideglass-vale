@@ -387,20 +387,83 @@ function drawBuilding(ctx, state, b) {
     ellipse(ctx, 0, 24, 54, 20, '#241f3d');
     ellipse(ctx, 0, 18, 38, 15, '#0f0d1f');
   } else if (b.kind === 'grotto') {
-    ctx.fillStyle = '#66788a';
+    // The Sunken Bell: the vale's signature landmark. A rock arch frames a
+    // giant golden bell half-sunk in glowing tidewater, ringed by the
+    // concentric tide-rings that are the game's brand mark.
+    ctx.scale(1.32, 1.32);
+    for (let ring = 0; ring < 3; ring += 1) {
+      ctx.strokeStyle = ring % 2 ? 'rgba(255,201,77,0.75)' : 'rgba(103,232,249,0.8)';
+      ctx.lineWidth = 5 - ring;
+      ctx.beginPath();
+      ctx.ellipse(8, 40, 118 + ring * 34, 30 + ring * 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ellipse(ctx, 8, 40, 112, 27, 'rgba(18,122,158,0.85)');
+    ellipse(ctx, 8, 38, 84, 19, 'rgba(55,200,217,0.55)');
+    // Light pillar so the bell reads from across the vale.
+    const pillar = ctx.createLinearGradient(0, -300, 0, -60);
+    pillar.addColorStop(0, 'rgba(255,214,120,0)');
+    pillar.addColorStop(1, 'rgba(255,214,120,0.4)');
+    ctx.fillStyle = pillar;
     ctx.beginPath();
-    ctx.moveTo(-128, 34); ctx.quadraticCurveTo(-118, -92, -34, -118);
-    ctx.quadraticCurveTo(38, -140, 96, -92); ctx.quadraticCurveTo(132, -40, 124, 34);
+    ctx.moveTo(-16, -70); ctx.lineTo(32, -70); ctx.lineTo(58, -300); ctx.lineTo(-42, -300);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#7d90a4';
-    ctx.beginPath(); ctx.moveTo(-104, 30); ctx.quadraticCurveTo(-88, -70, -20, -96); ctx.lineTo(-8, 30); ctx.closePath(); ctx.fill();
-    ellipse(ctx, 8, -18, 58, 62, '#10222e');
-    ellipse(ctx, 8, -8, 42, 48, '#07141d');
-    ctx.strokeStyle = 'rgba(103,232,249,0.8)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(8, -18, 58, 62, 0, Math.PI * 1.08, Math.PI * 1.72); ctx.stroke();
-    for (const ox of [-92, -58, 72, 104]) {
+    ctx.fillStyle = '#4c5f73';
+    ctx.beginPath();
+    ctx.moveTo(-140, 42); ctx.quadraticCurveTo(-132, -118, -40, -152);
+    ctx.quadraticCurveTo(44, -178, 108, -116); ctx.quadraticCurveTo(146, -52, 136, 42);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#647b91';
+    ctx.beginPath(); ctx.moveTo(-116, 38); ctx.quadraticCurveTo(-98, -92, -24, -124); ctx.lineTo(-10, 38); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#39495c';
+    ctx.beginPath(); ctx.moveTo(70, -128); ctx.quadraticCurveTo(128, -70, 122, 40); ctx.lineTo(74, 40); ctx.closePath(); ctx.fill();
+    ellipse(ctx, 8, -34, 72, 84, '#0a1c28');
+    ellipse(ctx, 8, -22, 56, 68, '#051019');
+    // Golden glow spilling from the cave mouth.
+    const mouthGlow = ctx.createRadialGradient(8, -20, 6, 8, -20, 118);
+    mouthGlow.addColorStop(0, 'rgba(255,214,120,0.85)');
+    mouthGlow.addColorStop(0.55, 'rgba(255,159,67,0.35)');
+    mouthGlow.addColorStop(1, 'rgba(255,159,67,0)');
+    ctx.fillStyle = mouthGlow;
+    ctx.beginPath(); ctx.arc(8, -20, 118, 0, Math.PI * 2); ctx.fill();
+    // The great bell itself, tilted as it sank.
+    ctx.save();
+    ctx.translate(8, -30);
+    ctx.rotate(0.13);
+    ctx.fillStyle = '#8a5a1a';
+    ctx.fillRect(-9, -104, 18, 26);
+    ellipse(ctx, 0, -108, 17, 13, '#b97e00');
+    const bellGrad = ctx.createLinearGradient(-58, 0, 58, 0);
+    bellGrad.addColorStop(0, '#b97e00');
+    bellGrad.addColorStop(0.38, '#ffd166');
+    bellGrad.addColorStop(0.62, '#ffc94d');
+    bellGrad.addColorStop(1, '#9a6a00');
+    ctx.fillStyle = bellGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -96);
+    ctx.quadraticCurveTo(42, -88, 44, -34);
+    ctx.quadraticCurveTo(45, 6, 62, 30);
+    ctx.lineTo(-62, 30);
+    ctx.quadraticCurveTo(-45, 6, -44, -34);
+    ctx.quadraticCurveTo(-42, -88, 0, -96);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#7a4b00'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(122,75,0,0.75)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-50, 8); ctx.quadraticCurveTo(0, 22, 50, 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-45, -22); ctx.quadraticCurveTo(0, -10, 45, -22); ctx.stroke();
+    // Tide-ring emblem carved on the bell.
+    ctx.strokeStyle = '#0b6e7a'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.arc(0, -46, 17, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#19b8a6'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.arc(0, -46, 10, 0, Math.PI * 2); ctx.stroke();
+    ellipse(ctx, 0, -46, 4.5, 4.5, '#ffc94d');
+    ellipse(ctx, 4, 40, 12, 12, '#7a4b00');
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(103,232,249,0.9)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(8, -34, 72, 84, 0, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
+    for (const ox of [-104, -70, 84, 118]) {
       ctx.fillStyle = '#67e8f9';
-      ctx.beginPath(); ctx.moveTo(ox - 8, 30); ctx.lineTo(ox, -22 - Math.abs(ox) % 23); ctx.lineTo(ox + 8, 30); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ox - 9, 40); ctx.lineTo(ox, -26 - Math.abs(ox) % 23); ctx.lineTo(ox + 9, 40); ctx.closePath(); ctx.fill();
     }
   } else if (b.kind === 'shrine') {
     // Stepped shrine platform, torii-like gate and the great first lantern.
@@ -537,7 +600,23 @@ function drawPerson(ctx, state, x, y, colour, name, role, isPlayer = false) {
   ctx.beginPath(); ctx.arc(0, -46 - bob, 14.5, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
   ctx.beginPath(); ctx.moveTo(-14, -46 - bob); ctx.lineTo(0, -64 - bob); ctx.lineTo(14, -46 - bob); ctx.closePath(); ctx.fill();
   ellipse(ctx, 4.5, -42 - bob, 2, 2.6, '#17202b');
-  // Scarf.
+  // Scarf. The player's long golden scarf streams behind: a silhouette
+  // that stays recognisable at thumbnail size.
+  if (isPlayer) {
+    const flutter = Math.sin(state.time * 6 + player.walkCycle * 2) * 5;
+    ctx.fillStyle = '#ff9f43';
+    ctx.beginPath();
+    ctx.moveTo(-8, -32 - bob);
+    ctx.quadraticCurveTo(-34, -28 - bob + flutter, -52, -12 - bob + flutter * 1.6);
+    ctx.quadraticCurveTo(-32, -14 - bob, -10, -22 - bob);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = PALETTE.gold;
+    ctx.beginPath();
+    ctx.moveTo(-8, -34 - bob);
+    ctx.quadraticCurveTo(-28, -34 - bob + flutter * 0.7, -42, -22 - bob + flutter);
+    ctx.quadraticCurveTo(-26, -22 - bob, -10, -26 - bob);
+    ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = isPlayer ? PALETTE.gold : '#fff7e3';
   ctx.beginPath(); ctx.roundRect(-11, -33 - bob, 22, 7, 3); ctx.fill();
   if (isPlayer) {
@@ -641,6 +720,11 @@ function drawVehicle(ctx, state, vehicle) {
     ctx.beginPath(); ctx.arc(sunX, -70, 34, 0, Math.PI * 2); ctx.fill();
     ellipse(ctx, sunX, -70, 17, 17, '#ffc94d');
     ellipse(ctx, sunX, -70, 10, 10, '#ff9f43');
+    // Concentric tide-rings around the emblem: the vale's brand mark.
+    ctx.strokeStyle = 'rgba(11,110,122,0.85)'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(sunX, -70, 23, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(25,184,166,0.8)'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(sunX, -70, 30, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = '#b97e00'; ctx.lineWidth = 3;
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2 + 0.4;
@@ -690,7 +774,7 @@ function drawVehicle(ctx, state, vehicle) {
     }
   }
   ctx.restore();
-  if (vehicle.rider || Math.hypot(vehicle.x - state.player.x, vehicle.y - state.player.y) < 300) {
+  if (!state.cinematic && (vehicle.rider || Math.hypot(vehicle.x - state.player.x, vehicle.y - state.player.y) < 300)) {
     drawNameplate(ctx, p.x, p.y - (vehicle.kind === 'skiff' ? 178 : 108) * z, vehicle.name, 16);
   }
 }
@@ -750,6 +834,7 @@ function drawEnemy(ctx, state, enemy) {
     ctx.beginPath(); ctx.roundRect(-48, -50 - stomp, 17, 48, 8); ctx.fill();
     ctx.beginPath(); ctx.roundRect(31, -50 - stomp, 17, 48, 8); ctx.fill();
   } else if (enemy.kind === 'warden') {
+    ctx.scale(1.28, 1.28); // a boss should tower over the frame
     shadow(ctx, 0, 34, 62);
     const hover = Math.sin(state.time * 1.8) * 7;
     const aura = ctx.createRadialGradient(0, -70 + hover, 8, 0, -70 + hover, 130 + (enemy.attackPose || 0) * 55);
@@ -829,6 +914,7 @@ function drawFloaters(ctx, state) {
 }
 
 function drawLandmarkLabels(ctx, state) {
+  if (state.cinematic) return; // cover/boss frames stay label-free
   // During the Warden fight the boss bar owns the top of the screen;
   // landmark plates would only fight it and the minimap for space.
   const warden = state.enemies.find((e) => e.kind === 'warden');
@@ -890,7 +976,7 @@ function drawDiscoverySites(ctx, state) {
     ctx.restore();
     const wardenNear = state.enemies.some((e) => e.kind === 'warden' && e.alive
       && Math.hypot(e.x - state.player.x, e.y - state.player.y) < 780);
-    if (!wardenNear && ((found && Math.hypot(site.x - state.player.x, site.y - state.player.y) < 760) || Math.hypot(site.x - state.player.x, site.y - state.player.y) < 260)) {
+    if (!state.cinematic && !wardenNear && ((found && Math.hypot(site.x - state.player.x, site.y - state.player.y) < 760) || Math.hypot(site.x - state.player.x, site.y - state.player.y) < 260)) {
       drawNameplate(ctx, p.x, p.y - 118 * z, found ? `★ ${site.name}` : `? Hidden place`, 16, found ? '#ffe9a8' : '#cfe8ff');
     }
   }
@@ -921,7 +1007,7 @@ function drawDiscoverySites(ctx, state) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(lantern.symbol === 'wave' ? '≈' : lantern.symbol === 'bell' ? '◉' : '★', 0, -56);
     ctx.restore();
-    drawNameplate(ctx, p.x, p.y - 102 * z, lantern.label, 14.5, lit ? '#ffe9a8' : '#cfe8ff');
+    if (!state.cinematic) drawNameplate(ctx, p.x, p.y - 102 * z, lantern.label, 14.5, lit ? '#ffe9a8' : '#cfe8ff');
   }
 }
 

@@ -82,6 +82,16 @@ function wrapText(ctx, value, maxWidth, size) {
 }
 
 function drawTitleBadge(ctx, state) {
+  if (state.cinematic === 'cover') {
+    // Cover title block: name, promise, one quest line. Nothing else.
+    panel(ctx, 16, 14, 430, 104, 18);
+    text(ctx, 'TIDEGLASS VALE', 34, 56, 34, PALETTE.paper, 900, 'left', TITLE_FONT);
+    text(ctx, 'SAIL THE VALE. AWAKEN THE TIDE.', 34, 84, 16.5, PALETTE.gold, 900);
+    const quest = currentQuest(state);
+    text(ctx, quest ? `◆ ${quest.title} — ${quest.target.label}` : '◆ The Vale Rings Again',
+      34, 108, 15.5, '#dff3ff', 800);
+    return;
+  }
   panel(ctx, 16, 14, 348, 52);
   text(ctx, 'TIDEGLASS VALE', 32, 40, 23, PALETTE.paper, 900, 'left', TITLE_FONT);
   const region = nearestLandmarkName(state.player.x, state.player.y) || 'The Open Wilds';
@@ -120,7 +130,7 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
   const route = routeToQuest(state);
   if (route.length > 1) {
     ctx.strokeStyle = PALETTE.gold;
-    ctx.lineWidth = detailed ? 6 : 6.5;
+    ctx.lineWidth = detailed ? 7.5 : 6.5;
     ctx.setLineDash(detailed ? [11, 8] : [13, 8]);
     ctx.lineDashOffset = -state.time * 30;
     ctx.shadowColor = 'rgba(0,0,0,0.6)';
@@ -133,16 +143,24 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  // Landmarks.
+  // Landmarks: big nodes with a tide-ring halo and typed glyphs, so the
+  // connected world reads even at thumbnail size.
   for (const landmark of LANDMARKS) {
     const p = toMap(landmark.x, landmark.y);
     const discovered = state.discovered.has(landmark.id);
+    if (detailed) {
+      ctx.strokeStyle = 'rgba(103,232,249,0.75)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 17, 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.fillStyle = discovered ? PALETTE.gold : '#cfe8ff';
     ctx.strokeStyle = '#17202b';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(p.x, p.y, detailed ? 7.5 : 6.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, detailed ? 11.5 : 6.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     if (detailed) {
-      text(ctx, landmark.name, p.x + (landmark.labelDx || 0), p.y - 13 + (landmark.labelDy || 0), 16.5, '#ffffff', 900, 'center');
+      const glyph = { town: '⌂', tower: '♜', lake: '≈', bridge: '◉', dome: '☾', reed: '❧', dune: '☀', crystal: '⬣', gate: '∩', shrine: '★' }[landmark.icon] || '●';
+      text(ctx, glyph, p.x, p.y + 6, 15, '#17202b', 900, 'center');
+      text(ctx, landmark.name, p.x + (landmark.labelDx || 0), p.y - 24 + (landmark.labelDy || 0), 23, '#ffffff', 900, 'center');
     }
   }
   // Vehicles.
@@ -154,7 +172,7 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
     ctx.beginPath();
     ctx.moveTo(p.x, p.y - 11); ctx.lineTo(p.x + 9, p.y + 8); ctx.lineTo(p.x - 9, p.y + 8); ctx.closePath();
     ctx.fill(); ctx.stroke();
-    if (detailed) text(ctx, vehicle.name, p.x, p.y + 24, 13.5, '#bff5ec', 800, 'center');
+    if (detailed) text(ctx, vehicle.name, p.x, p.y + 30, 17, '#bff5ec', 850, 'center');
   }
   // Quest target diamond.
   const quest = currentQuest(state);
@@ -170,7 +188,7 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
     ctx.fillRect(-s, -s, s * 2, s * 2);
     ctx.strokeRect(-s, -s, s * 2, s * 2);
     ctx.restore();
-    if (detailed) text(ctx, `QUEST: ${quest.target.label}`, p.x, p.y + 34, 15, '#ffd7d7', 900, 'center');
+    if (detailed) text(ctx, `QUEST: ${quest.target.label}`, p.x, p.y + 42, 19, '#ffd7d7', 900, 'center');
   }
   // Hidden discoveries: stars once found, faint question marks with the compass.
   for (const site of DISCOVERIES) {
@@ -178,8 +196,8 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
     if (!found && !state.upgrades.duneCompass && !detailed) continue;
     if (!found && !state.upgrades.duneCompass) continue;
     const p = toMap(site.x, site.y);
-    text(ctx, found ? '★' : '?', p.x, p.y + 6, detailed ? 19 : 16, found ? '#ffd166' : '#cfe8ff', 900, 'center');
-    if (detailed && found) text(ctx, site.name, p.x, p.y + 24, 13, '#ffe9a8', 800, 'center');
+    text(ctx, found ? '★' : '?', p.x, p.y + 8, detailed ? 26 : 16, found ? '#ffd166' : '#cfe8ff', 900, 'center');
+    if (detailed && found) text(ctx, site.name, p.x, p.y + 32, 17, '#ffe9a8', 850, 'center');
   }
   // Player arrow.
   const pp = toMap(state.player.x, state.player.y);
@@ -332,24 +350,68 @@ function drawBossBar(ctx, state) {
 }
 
 export function drawFullMap(ctx, state) {
-  ctx.fillStyle = 'rgba(8, 20, 30, 0.72)';
+  ctx.fillStyle = 'rgba(6, 18, 28, 0.88)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-  panel(ctx, 54, 34, VIEW.width - 108, VIEW.height - 68, 20);
-  text(ctx, 'TIDEGLASS VALE — ROUTE MAP', VIEW.width / 2, 78, 30, PALETTE.paper, 900, 'center', TITLE_FONT);
+  panel(ctx, 16, 12, VIEW.width - 32, VIEW.height - 24, 20);
+  text(ctx, 'TIDEGLASS VALE — ROUTE MAP', 44, 58, 34, PALETTE.paper, 900, 'left', TITLE_FONT);
   const quest = currentQuest(state);
-  text(ctx, quest ? `Gold route → ${quest.target.label} · red diamond is the quest target · teal sails are vehicles`
-    : 'Every road is open. The vale rings again.', VIEW.width / 2, 106, 16.5, '#ffe9a8', 750, 'center');
-  drawMapBase(ctx, state, 84, 122, VIEW.width - 168, VIEW.height - 216, true);
-  text(ctx, 'M / Tab / Esc — close map      WASD move      E ride skiff or mossback      Cross the whole vale on foot, sail, mount or glider',
-    VIEW.width / 2, VIEW.height - 58, 16, '#dff3ff', 800, 'center');
+  text(ctx, quest ? `Gold route → ${quest.target.label}` : 'Every road is open. The vale rings again.',
+    VIEW.width - 44, 58, 20, '#ffe9a8', 850, 'right');
+  // The map itself fills the frame: no side margins, no control footer.
+  drawMapBase(ctx, state, 36, 76, VIEW.width - 72, VIEW.height - 104, true);
+  // Compass rose, top-right inside the map.
+  ctx.save();
+  ctx.translate(VIEW.width - 96, 140);
+  ctx.strokeStyle = 'rgba(255,201,77,0.9)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(103,232,249,0.8)';
+  ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = PALETTE.gold;
+  ctx.beginPath(); ctx.moveTo(0, -27); ctx.lineTo(7, 0); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#cfe8ff';
+  ctx.beginPath(); ctx.moveTo(0, 27); ctx.lineTo(7, 0); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  text(ctx, 'N', VIEW.width - 96, 104, 19, PALETTE.gold, 900, 'center');
+  // Legend strip along the bottom edge of the map.
+  const ly = VIEW.height - 44;
+  panel(ctx, 44, ly - 24, 560, 38, 19);
+  ctx.save();
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 6;
+  ctx.setLineDash([12, 8]);
+  ctx.beginPath(); ctx.moveTo(66, ly - 5); ctx.lineTo(116, ly - 5); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  text(ctx, 'Gold route', 126, ly + 2, 17, '#ffe9a8', 850);
+  ctx.save();
+  ctx.translate(268, ly - 5);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#ff5a5a';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.fillRect(-9, -9, 18, 18);
+  ctx.strokeRect(-9, -9, 18, 18);
+  ctx.restore();
+  text(ctx, 'Red quest', 288, ly + 2, 17, '#ffd7d7', 850);
+  ctx.save();
+  ctx.fillStyle = '#19b8a6';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(430, ly - 17); ctx.lineTo(442, ly + 6); ctx.lineTo(418, ly + 6); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+  text(ctx, 'Teal vehicle', 452, ly + 2, 17, '#bff5ec', 850);
 }
 
 function drawTitleScreen(ctx, state) {
   ctx.fillStyle = 'rgba(8, 22, 34, 0.42)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   panel(ctx, 290, 92, 700, 520, 24);
-  text(ctx, 'TIDEGLASS VALE', VIEW.width / 2, 190, 58, PALETTE.paper, 900, 'center', TITLE_FONT);
-  text(ctx, 'Lanterns Across the Open Wilds', VIEW.width / 2, 230, 24, PALETTE.gold, 800, 'center', TITLE_FONT);
+  text(ctx, 'TIDEGLASS VALE', VIEW.width / 2, 186, 58, PALETTE.paper, 900, 'center', TITLE_FONT);
+  text(ctx, 'SAIL THE VALE. AWAKEN THE TIDE.', VIEW.width / 2, 226, 25, PALETTE.gold, 900, 'center', TITLE_FONT);
+  text(ctx, 'AN OPEN-WORLD ADVENTURE', VIEW.width / 2, 254, 16, '#bff5ec', 850, 'center');
   const lines = [
     'The first lantern has gone dark and the glass lake no longer rings.',
     'Cross a living vale on foot, by wind-skiff, mossback mount and glider.',
@@ -397,10 +459,12 @@ export function drawInterface(ctx, state) {
     return;
   }
   if (state.mapOpen) { drawFullMap(ctx, state); return; }
-  drawTitleBadge(ctx, state);
-  drawQuestTracker(ctx, state);
-  drawMinimap(ctx, state);
-  drawBottomHud(ctx, state);
+  if (state.cinematic !== 'boss') drawTitleBadge(ctx, state);
+  if (!state.cinematic) {
+    drawQuestTracker(ctx, state);
+    drawMinimap(ctx, state);
+    drawBottomHud(ctx, state);
+  }
   drawBossBar(ctx, state);
   drawRegionChip(ctx, state);
   drawPrompt(ctx, state);
