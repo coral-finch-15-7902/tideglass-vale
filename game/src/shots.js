@@ -80,7 +80,7 @@ export function stageScreenshotScene(state, name) {
     const skiff = state.vehicles[0];
     skiff.x = 1085; skiff.y = 1695; skiff.angle = 0.5; skiff.speed = 0; skiff.rider = false;
     state.camera = { x: 1270, y: 1610, zoom: 1.1 };
-    state.dayFraction = 0.16;
+    state.dayFraction = 0.47; // late gold: lanterns lit against deep green
     state.prompt = '';
     state.toastTitle = 'DISCOVERY';
     state.toast = 'Sunken Bell Grotto · Sail Boost +22% speed · +12 coins';
@@ -137,8 +137,8 @@ export function stageScreenshotScene(state, name) {
     }
     state.particles.burst(warden.x - 40, warden.y - 15, '#ffd166', 16, 230, 0.7, 5);
     state.particles.burst(warden.x - 40, warden.y - 15, '#ffffff', 10, 180, 0.6, 4);
-    state.camera = { x: 2945, y: 500, zoom: 1.22 };
-    state.dayFraction = 0.52; // violet dusk
+    state.camera = { x: 2945, y: 500, zoom: 1.3 };
+    state.dayFraction = 0.56; // deep violet dusk: Warden aura owns the frame
     state.prompt = 'Dash through the tide ring · Space';
     state.regionEffect = { label: '', detail: '' };
     return;
@@ -156,8 +156,8 @@ export function stageScreenshotScene(state, name) {
   player.vehicle = skiff;
   player.x = skiff.x; player.y = skiff.y; player.angle = skiff.angle; player.facing = 1; player.moving = true;
   player.walkCycle = 1.2;
-  state.camera = { x: 1120, y: 1110, zoom: 1.2 };
-  state.dayFraction = 0.1; // golden morning
+  state.camera = { x: 1100, y: 1100, zoom: 1.28 };
+  state.dayFraction = 0.5; // dusk: town lanterns and lake lanterns lit
   state.prompt = '';
   state.regionEffect = { label: 'Lake wind · TAILWIND', detail: 'Sail speed up' };
   for (let i = 0; i < 26; i += 1) {

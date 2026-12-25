@@ -56,6 +56,26 @@ function drawGround(ctx, state) {
     ctx.stroke();
   }
   ctx.restore();
+  // Floating lanterns drift on Tideglass Lake: the vale's signature, and
+  // the first thing a thumbnail catches. Deterministic positions, gentle bob.
+  for (let i = 0; i < 34; i += 1) {
+    const a = i * 2.39996; // golden-angle scatter inside the lake ellipse
+    const r = 0.18 + ((i * 37) % 70) / 100;
+    const wx = 1780 + Math.cos(a) * 600 * r;
+    const wy = 1080 + Math.sin(a) * 350 * r + Math.sin(t * 1.3 + i * 1.7) * 5;
+    if (!visible(state, wx, wy, 60)) continue;
+    const p = worldToScreen(state, wx, wy);
+    const z = cam.zoom;
+    const glow = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 30 * z);
+    glow.addColorStop(0, 'rgba(255, 201, 77, 0.85)');
+    glow.addColorStop(1, 'rgba(255, 159, 67, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 30 * z, 0, Math.PI * 2); ctx.fill();
+    ellipse(ctx, p.x, p.y + 7 * z, 11 * z, 3.4 * z, 'rgba(255, 214, 120, 0.5)');
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath(); ctx.roundRect(p.x - 6 * z, p.y - 8 * z, 12 * z, 14 * z, 3 * z); ctx.fill();
+    ctx.strokeStyle = '#7a4b00'; ctx.lineWidth = 1.6; ctx.stroke();
+  }
 }
 
 function drawRouteInWorld(ctx, state) {
@@ -612,8 +632,25 @@ function drawVehicle(ctx, state, vehicle) {
     ctx.lineTo(5, -52);
     ctx.quadraticCurveTo(56 + billow * 0.6, -70, 4, -76);
     ctx.closePath(); ctx.fill();
+    // Golden tide-sun emblem on the sail: the skiff's unmistakable mark.
+    const sunX = 40 + billow * 0.55;
+    const sunGlow = ctx.createRadialGradient(sunX, -70, 2, sunX, -70, 34);
+    sunGlow.addColorStop(0, 'rgba(255, 201, 77, 0.75)');
+    sunGlow.addColorStop(1, 'rgba(255, 159, 67, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath(); ctx.arc(sunX, -70, 34, 0, Math.PI * 2); ctx.fill();
+    ellipse(ctx, sunX, -70, 17, 17, '#ffc94d');
+    ellipse(ctx, sunX, -70, 10, 10, '#ff9f43');
+    ctx.strokeStyle = '#b97e00'; ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2 + 0.4;
+      ctx.beginPath();
+      ctx.moveTo(sunX + Math.cos(a) * 20, -70 + Math.sin(a) * 20);
+      ctx.lineTo(sunX + Math.cos(a) * 27, -70 + Math.sin(a) * 27);
+      ctx.stroke();
+    }
     ctx.fillStyle = '#c84b4b';
-    ctx.beginPath(); ctx.moveTo(2, -118); ctx.lineTo(42, -108); ctx.lineTo(2, -98); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(2, -118); ctx.lineTo(52, -107); ctx.lineTo(2, -96); ctx.closePath(); ctx.fill();
     // Lantern at the prow.
     ellipse(ctx, 56, -8, 7, 8, '#ffd166');
   } else {
@@ -988,7 +1025,13 @@ export function drawWorld(ctx, state) {
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   }
   if (state.duskFactor > 0.02) {
-    ctx.fillStyle = `rgba(255, 130, 60, ${state.duskFactor * 0.13})`;
+    // Warm horizon wash deepening to indigo at the top: dusk is the
+    // vale's signature hour, when every lantern in it lights at once.
+    const wash = ctx.createLinearGradient(0, 0, 0, VIEW.height);
+    wash.addColorStop(0, `rgba(43, 32, 92, ${state.duskFactor * 0.30})`);
+    wash.addColorStop(0.55, `rgba(255, 130, 60, ${state.duskFactor * 0.10})`);
+    wash.addColorStop(1, `rgba(255, 159, 67, ${state.duskFactor * 0.16})`);
+    ctx.fillStyle = wash;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   }
   if (state.gustFactor > 0.45 && state.regionEffect?.label.includes('SAND GUST')) {

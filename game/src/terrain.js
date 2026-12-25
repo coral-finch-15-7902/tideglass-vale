@@ -94,16 +94,18 @@ export function roadDistance(x, y) {
   return best;
 }
 
+// v4 palette: deep emerald land against a dark teal-glass lake, so the
+// vale reads as its own place at thumbnail size instead of pastel green.
 const BIOME_COLOURS = {
-  meadow: ['#7fbf5e', '#93cf6b', '#6aab52'],
-  pinewood: ['#4d8a5f', '#5d9a6b', '#3f7a52'],
-  marsh: ['#6fae86', '#7fbc94', '#5c9a76'],
-  dunes: ['#ecc987', '#f2d79b', '#e0b96f'],
-  snow: ['#eef6ff', '#ffffff', '#dbeafe'],
-  highland: ['#8fae6d', '#a3bf7d', '#7c9a5e'],
-  crystal: ['#9a8fb8', '#aca0c8', '#877ca6'],
-  lake: ['#37c8d9', '#4fd4e3', '#2ab3cc'],
-  canal: ['#2fb3c9', '#43c3d6', '#249fb5'],
+  meadow: ['#4f9e57', '#5fb368', '#3f8a4c'],
+  pinewood: ['#2f6e4e', '#3a7f5a', '#265c42'],
+  marsh: ['#4c8a6d', '#5a9a7a', '#3f7a5e'],
+  dunes: ['#e8bd74', '#f0cd8a', '#d9a95f'],
+  snow: ['#dbeafe', '#eef6ff', '#c3d9f5'],
+  highland: ['#6f9a5e', '#80ab6d', '#5e8752'],
+  crystal: ['#7a6fae', '#8b7fbc', '#685c9c'],
+  lake: ['#0e7d9e', '#1493b3', '#0a6a8a'],
+  canal: ['#0d84a3', '#1298b5', '#0a7290'],
 };
 
 function shade(hex, amount) {

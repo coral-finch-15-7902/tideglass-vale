@@ -21,9 +21,9 @@ export const discoveryById = (id) => DISCOVERIES.find((d) => d.id === id);
 /** The grotto puzzle: three resonance lanterns lit in the carved order. */
 export const PUZZLE_SEQUENCE = ['wave', 'bell', 'star'];
 export const PUZZLE_LANTERNS = [
-  { symbol: 'wave', label: 'Wave lantern', x: 1215, y: 1605 },
-  { symbol: 'bell', label: 'Bell lantern', x: 1320, y: 1665 },
-  { symbol: 'star', label: 'Star lantern', x: 1425, y: 1605 },
+  { symbol: 'wave', label: 'Wave', x: 1215, y: 1605 },
+  { symbol: 'bell', label: 'Bell', x: 1320, y: 1665 },
+  { symbol: 'star', label: 'Star', x: 1425, y: 1605 },
 ];
 
 export const UPGRADE_LABELS = {
