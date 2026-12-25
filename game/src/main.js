@@ -2,7 +2,7 @@
 
 import { VIEW, WORLD, STEP, PLAYER_TUNING, VEHICLE_TUNING, ENEMY_TUNING } from './config.js';
 import { LANDMARKS, NPCS, buildBuildings, scatterProps } from './world-data.js';
-import { paintGroundLayer, isSwimmable, biomeAt } from './terrain.js';
+import { paintGroundLayer, isSwimmable, biomeAt, inPoisonPool, onSafeStone } from './terrain.js';
 import { createPlayer, createVehicles, createEnemies, createCollectibles, ParticleField } from './entities.js';
 import { checkQuestAdvance, currentQuest } from './quests.js';
 import { Input } from './input.js';
@@ -10,6 +10,10 @@ import { ValeAudio } from './audio.js';
 import { drawWorld, worldToScreen } from './render-world.js';
 import { drawInterface } from './render-ui.js';
 import { stageScreenshotScene } from './shots.js';
+import {
+  DISCOVERIES, PUZZLE_LANTERNS, PUZZLE_SEQUENCE, UPGRADE_LABELS,
+  createDiscoveryState, describeRegionEffect,
+} from './systems.js';
 import { clamp, distance, angleTo, angleLerp } from './random.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -54,6 +58,7 @@ export function createGameState(seed = SEED) {
     prompt: '',
     toast: '',
     toastTime: 0,
+    ...createDiscoveryState(),
   };
 }
 
@@ -66,9 +71,10 @@ const audio = new ValeAudio();
 let state = createGameState();
 if (SHOT) stageScreenshotScene(state, SHOT);
 
-function announce(message) {
+function announce(message, title = '') {
   state.toast = message;
-  state.toastTime = 4.2;
+  state.toastTitle = title;
+  state.toastTime = title ? 5.2 : 4.2;
   audio.quest();
 }
 
@@ -92,28 +98,41 @@ function updateClock(dt) {
 function nearestInteractable() {
   const player = state.player;
   if (player.vehicle) return { kind: 'leave-vehicle', label: `E — Step off the ${player.vehicle.name}` };
+  // Candidates compete on distance with small priority bonuses, so a vehicle
+  // or puzzle lantern beside an NPC is never shadowed by the NPC.
   let best = null;
-  let bestDist = 96;
-  for (const npc of state.npcs) {
-    const d = distance(player.x, player.y, npc.x, npc.y);
-    if (d < bestDist) { bestDist = d; best = { kind: 'npc', npc, label: `E — Talk to ${npc.name}` }; }
+  let bestScore = 118;
+  const consider = (score, action) => {
+    if (score < bestScore) { bestScore = score; best = action; }
+  };
+  for (const lantern of PUZZLE_LANTERNS) {
+    if (state.discoveriesFound.has('grotto')) break;
+    const d = distance(player.x, player.y, lantern.x, lantern.y);
+    consider(d - 18, { kind: 'puzzle-lantern', lantern, label: `E — Light the ${lantern.label}` });
+  }
+  for (const discovery of DISCOVERIES) {
+    if (state.discoveriesFound.has(discovery.id)) continue;
+    const d = distance(player.x, player.y, discovery.x, discovery.y);
+    if (d < 118) consider(d, { kind: 'discovery', discovery, label: `E — Explore ${discovery.name}` });
   }
   for (const vehicle of state.vehicles) {
     const d = distance(player.x, player.y, vehicle.x, vehicle.y);
-    if (d < VEHICLE_TUNING.boardDistance + 30 && d < bestDist + 30) {
-      best = { kind: 'vehicle', vehicle, label: `E — Ride the ${vehicle.name}` };
-      bestDist = d;
+    if (d < VEHICLE_TUNING.boardDistance + 30) {
+      consider(d - 28, { kind: 'vehicle', vehicle, label: `E — Ride the ${vehicle.name}` });
     }
+  }
+  for (const npc of state.npcs) {
+    const d = distance(player.x, player.y, npc.x, npc.y);
+    consider(d, { kind: 'npc', npc, label: `E — Talk to ${npc.name}` });
   }
   for (const item of state.collectibles) {
     if (item.taken) continue;
     if (item.kind !== 'mirror' && item.kind !== 'bell') continue;
     const d = distance(player.x, player.y, item.x, item.y);
-    if (d < 92 && d < bestDist) {
-      best = item.kind === 'mirror'
+    if (d < 92) {
+      consider(d - 10, item.kind === 'mirror'
         ? { kind: 'mirror', item, label: 'E — Turn the sky-mirror' }
-        : { kind: 'bell', item, label: 'E — Ring the bell buoy' };
-      bestDist = d;
+        : { kind: 'bell', item, label: 'E — Ring the bell buoy' });
     }
   }
   return best;
@@ -147,6 +166,54 @@ function interact(action) {
     audio.bell();
   } else if (action.kind === 'bell') {
     ringBell(action.item);
+  } else if (action.kind === 'puzzle-lantern') {
+    lightPuzzleLantern(action.lantern);
+  } else if (action.kind === 'discovery') {
+    claimDiscovery(action.discovery);
+  }
+}
+
+function lightPuzzleLantern(lantern) {
+  const expected = PUZZLE_SEQUENCE[state.puzzleStep];
+  if (lantern.symbol === expected) {
+    state.puzzleLit.add(lantern.symbol);
+    state.puzzleStep += 1;
+    state.particles.burst(lantern.x, lantern.y - 34, '#ffd166', 24, 190, 0.9, 5);
+    audio.bell();
+    if (state.puzzleStep >= PUZZLE_SEQUENCE.length) {
+      announce('The grotto bell answers under the water. The chest is open!', 'RESONANCE PUZZLE SOLVED');
+    } else {
+      announce(`${lantern.label} lit (${state.puzzleStep}/3). The carving reads Wave → Bell → Star.`);
+    }
+  } else {
+    state.puzzleStep = 0;
+    state.puzzleLit.clear();
+    announce('The lanterns gutter out. The carving reads Wave → Bell → Star.');
+    audio.hurt();
+  }
+}
+
+function claimDiscovery(discovery) {
+  if (discovery.id === 'grotto' && state.puzzleStep < PUZZLE_SEQUENCE.length) {
+    announce(discovery.clue, 'HIDDEN PLACE');
+    return;
+  }
+  if (discovery.id === 'resonance-shrine' && state.inventory.crystals < 2) {
+    announce(`${discovery.clue} You carry ${state.inventory.crystals}/2.`, 'HIDDEN PLACE');
+    return;
+  }
+  if (discovery.id === 'resonance-shrine') state.inventory.crystals -= 2;
+  state.discoveriesFound.add(discovery.id);
+  state.upgrades[discovery.reward] = true;
+  state.inventory.coins += 12;
+  state.particles.burst(discovery.x, discovery.y - 44, '#ffd166', 46, 280, 1.2, 6);
+  audio.bell();
+  if (!state.sideQuest.done && state.discoveriesFound.size >= state.sideQuest.goal) {
+    state.sideQuest.done = true;
+    state.inventory.tonics += 2;
+    announce(`${discovery.name} · ${UPGRADE_LABELS[discovery.reward]} unlocked · Lost Lanterns complete (+2 tonics)`, 'DISCOVERY');
+  } else {
+    announce(`${discovery.name} · ${UPGRADE_LABELS[discovery.reward]} unlocked · +12 coins`, 'DISCOVERY');
   }
 }
 
@@ -199,7 +266,9 @@ function playerAttack() {
     if (diff > Math.PI) diff = Math.PI * 2 - diff;
     if (diff > 1.25 && d > 54) continue;
     hitAny = true;
-    damageEnemy(enemy, PLAYER_TUNING.attackDamage + state.inventory.crystals * 2);
+    const resonance = biomeAt(player.x, player.y) === 'crystal' ? 6 : 0;
+    damageEnemy(enemy, PLAYER_TUNING.attackDamage + state.inventory.crystals * 2
+      + (state.upgrades.crystalEdge ? 10 : 0) + resonance);
   }
   if (hitAny) audio.hit();
 }
@@ -257,18 +326,19 @@ function updatePlayer(dt) {
     audio.dash();
   }
   if (input.wasPressed('q')) {
-    if (state.inventory.herbs >= 3) {
-      state.inventory.herbs -= 3;
+    const herbCost = state.upgrades.tonicMastery ? 2 : 3;
+    if (state.inventory.herbs >= herbCost) {
+      state.inventory.herbs -= herbCost;
       state.inventory.tonics += 1;
       state.craftedTonic = true;
       announce('Tonic crafted. Press T to drink.');
       audio.craft();
-    } else announce(`Crafting needs 3 glow-herbs (you have ${state.inventory.herbs}).`);
+    } else announce(`Crafting needs ${herbCost} glow-herbs (you have ${state.inventory.herbs}).`);
   }
   if (input.wasPressed('t')) {
     if (state.inventory.tonics > 0 && player.health < PLAYER_TUNING.maxHealth) {
       state.inventory.tonics -= 1;
-      player.health = Math.min(PLAYER_TUNING.maxHealth, player.health + 45);
+      player.health = Math.min(PLAYER_TUNING.maxHealth, player.health + (state.upgrades.tonicMastery ? 72 : 45));
       state.particles.burst(player.x, player.y - 30, '#ffb7d5', 18, 140, 0.8, 5);
       announce('Tonic drunk. Warmth spreads.');
       audio.craft();
@@ -283,7 +353,13 @@ function updatePlayer(dt) {
     if (move.x !== 0 || move.y !== 0) {
       const targetAngle = Math.atan2(move.y, move.x);
       vehicle.angle = angleLerp(vehicle.angle, targetAngle, dt * tuning.turn * 1.6);
-      vehicle.speed += (tuning.speed - vehicle.speed) * Math.min(1, dt * 1.7);
+      let topSpeed = tuning.speed;
+      if (vehicle.kind === 'skiff') {
+        if (state.upgrades.sailBoost) topSpeed *= 1.22;
+        const biome = biomeAt(vehicle.x, vehicle.y);
+        if (biome === 'lake' || biome === 'canal') topSpeed *= 1 + state.windFactor * 0.18;
+      }
+      vehicle.speed += (topSpeed - vehicle.speed) * Math.min(1, dt * 1.7);
     } else {
       vehicle.speed *= Math.max(0, 1 - dt * 1.5);
     }
@@ -317,7 +393,9 @@ function updatePlayer(dt) {
   if (player.dashTime > 0) speed = PLAYER_TUNING.dashSpeed;
   const biome = biomeAt(player.x, player.y);
   if (biome === 'marsh' && !player.gliding) speed *= 0.82;
-  if (biome === 'snow' && !player.gliding) speed *= 0.88;
+  if (biome === 'snow' && !player.gliding && !state.upgrades.snowBoots) speed *= 0.88;
+  if (biome === 'dunes' && state.gustFactor > 0.45 && !player.gliding) speed *= 0.86;
+  if (inPoisonPool(player.x, player.y) && !onSafeStone(player.x, player.y) && !player.gliding) speed *= 0.62;
   player.moving = move.x !== 0 || move.y !== 0;
   if (player.moving) {
     player.angle = Math.atan2(move.y, move.x);
@@ -332,8 +410,45 @@ function updatePlayer(dt) {
       state.particles.trail(player.x, player.y + 12, 'rgba(255,255,255,0.8)', 4);
     }
   }
-  player.stamina = clamp(player.stamina + dt * (sprinting ? -24 : 17), 0, PLAYER_TUNING.maxStamina);
+  const staminaRate = sprinting ? (biome === 'snow' && !state.upgrades.snowBoots ? -34 : -24)
+    : biome === 'pinewood' ? 26 : biome === 'snow' && !state.upgrades.snowBoots ? 9 : 17;
+  player.stamina = clamp(player.stamina + dt * staminaRate, 0, PLAYER_TUNING.maxStamina);
   if (input.mouse.clicked || input.wasPressed('j', 'f')) playerAttack();
+}
+
+function updateRegionEffects(dt) {
+  state.windAngle = -0.35 + Math.sin(state.time * 0.045) * 0.85;
+  state.windFactor = Math.cos(state.player.angle - state.windAngle);
+  state.gustFactor = Math.max(0, Math.sin(state.time * 0.23 + 1.2));
+  state.hazardCooldown = Math.max(0, state.hazardCooldown - dt);
+  const biome = biomeAt(state.player.x, state.player.y);
+  state.regionEffect = describeRegionEffect(state, biome);
+  const player = state.player;
+  if (!player.vehicle && !player.gliding && inPoisonPool(player.x, player.y)
+      && !onSafeStone(player.x, player.y) && state.hazardCooldown <= 0) {
+    state.hazardCooldown = 1.1;
+    hurtPlayer(6);
+    announce('Poison pool! Cross on the pale safe stones.');
+  }
+}
+
+function addHazardRing(x, y, radius, delay, damage, kind) {
+  state.hazardRings.push({ x, y, radius, timer: delay, duration: delay, damage, kind });
+}
+
+function updateHazardRings(dt) {
+  const player = state.player;
+  for (const ring of state.hazardRings) {
+    ring.timer -= dt;
+    if (ring.timer <= 0 && !ring.spent) {
+      ring.spent = true;
+      state.particles.burst(ring.x, ring.y - 8, ring.kind === 'tide' ? '#67e8f9' : '#ffb020', 30, 260, 0.8, 5.5);
+      if (distance(player.x, player.y, ring.x, ring.y) < ring.radius && player.dashTime <= 0) {
+        hurtPlayer(ring.damage);
+      }
+    }
+  }
+  state.hazardRings = state.hazardRings.filter((ring) => ring.timer > -0.28);
 }
 
 function updateEnemies(dt) {
@@ -346,26 +461,76 @@ function updateEnemies(dt) {
     const dist = distance(enemy.x, enemy.y, player.x, player.y);
     if (dist < tuning.aggro) enemy.state = 'chase';
     else if (dist > tuning.aggro * 1.7) enemy.state = 'idle';
+    enemy.modeTime = Math.max(0, (enemy.modeTime || 0) - dt);
+    enemy.attackPose = Math.max(0, (enemy.attackPose || 0) - dt * 1.8);
     if (enemy.state === 'chase') {
       enemy.angle = angleTo(enemy.x, enemy.y, player.x, player.y);
       const stopAt = enemy.kind === 'warden' ? 190 : tuning.radius + 30;
-      if (dist > stopAt) {
-        enemy.x += Math.cos(enemy.angle) * tuning.speed * dt;
-        enemy.y += Math.sin(enemy.angle) * tuning.speed * dt;
+      // Distinct behaviours: wolves circle then lunge, sprites strafe and
+      // spit, golems telegraph a slam ring, the Warden volleys tide-orbs
+      // and seeds exploding tide rings under the player.
+      if (enemy.kind === 'wolf' && enemy.mode === 'lunge-warn') {
+        if (enemy.modeTime <= 0) {
+          enemy.mode = 'lunge'; enemy.modeTime = 0.34;
+          enemy.vx = Math.cos(enemy.angle) * 640;
+          enemy.vy = Math.sin(enemy.angle) * 640;
+        }
+      } else if (enemy.kind === 'wolf' && enemy.mode === 'lunge') {
+        enemy.x += enemy.vx * dt; enemy.y += enemy.vy * dt;
+        if (dist < 44 && enemy.attackCooldown <= 0) { enemy.attackCooldown = 1.1; hurtPlayer(tuning.damage + 4); }
+        if (enemy.modeTime <= 0) { enemy.mode = 'stalk'; enemy.attackCooldown = Math.max(enemy.attackCooldown, 1.4); }
+      } else if (enemy.kind === 'golem' && enemy.mode === 'slam-warn') {
+        enemy.attackPose = 1;
+        if (enemy.modeTime <= 0) { enemy.mode = 'stalk'; enemy.attackCooldown = 2.6; }
+      } else if (dist > stopAt) {
+        let moveAngle = enemy.angle;
+        let speed = tuning.speed;
+        if (enemy.kind === 'sprite') {
+          moveAngle += Math.sin(state.time * 3.1 + enemy.wander) * 0.85;
+          speed *= 1.12;
+        }
+        if (enemy.kind === 'wolf' && dist < 330) {
+          moveAngle += Math.sin(state.time * 1.7 + enemy.wander) * 0.55;
+        }
+        enemy.x += Math.cos(moveAngle) * speed * dt;
+        enemy.y += Math.sin(moveAngle) * speed * dt;
       }
       if (enemy.kind === 'warden') {
+        enemy.ringCooldown = Math.max(0, (enemy.ringCooldown ?? 2.2) - dt);
         if (enemy.attackCooldown <= 0 && dist < 720) {
           enemy.attackCooldown = enemy.phase === 2 ? 1.05 : 1.7;
+          enemy.attackPose = 1;
           const shots = enemy.phase === 2 ? 5 : 3;
           for (let i = 0; i < shots; i += 1) {
             const a = enemy.angle + (i - (shots - 1) / 2) * 0.24;
-            state.projectiles.push({ x: enemy.x, y: enemy.y - 70, vx: Math.cos(a) * 265, vy: Math.sin(a) * 265, life: 3.2 });
+            state.projectiles.push({ x: enemy.x, y: enemy.y - 70, vx: Math.cos(a) * 265, vy: Math.sin(a) * 265, life: 3.2, damage: 13 });
           }
           audio.tone(196, 0.4, 'sine', 0.12, 392);
         }
-      } else if (dist < tuning.radius + 34 && enemy.attackCooldown <= 0) {
-        enemy.attackCooldown = 0.95;
-        hurtPlayer(tuning.damage);
+        if (enemy.ringCooldown <= 0 && dist < 760) {
+          enemy.ringCooldown = enemy.phase === 2 ? 2.1 : 3.0;
+          enemy.attackPose = 1;
+          addHazardRing(player.x, player.y, 118, 0.95, 16, 'tide');
+          if (enemy.phase === 2) addHazardRing(player.x + 130, player.y - 70, 104, 1.2, 14, 'tide');
+        }
+      } else if (enemy.kind === 'wolf') {
+        if (enemy.mode === 'stalk' && dist > 170 && dist < 360 && enemy.attackCooldown <= 0) {
+          enemy.mode = 'lunge-warn'; enemy.modeTime = 0.48; enemy.attackPose = 1;
+        } else if (dist < tuning.radius + 34 && enemy.attackCooldown <= 0 && enemy.mode === 'stalk') {
+          enemy.attackCooldown = 0.95;
+          hurtPlayer(tuning.damage);
+        }
+      } else if (enemy.kind === 'sprite') {
+        if (enemy.attackCooldown <= 0 && dist < 380) {
+          enemy.attackCooldown = 2.4;
+          enemy.attackPose = 1;
+          state.projectiles.push({ x: enemy.x, y: enemy.y - 24, vx: Math.cos(enemy.angle) * 230, vy: Math.sin(enemy.angle) * 230, life: 2.2, damage: 7 });
+        }
+      } else if (enemy.kind === 'golem') {
+        if (enemy.mode === 'stalk' && dist < 165 && enemy.attackCooldown <= 0) {
+          enemy.mode = 'slam-warn'; enemy.modeTime = 0.72; enemy.attackPose = 1;
+          addHazardRing(enemy.x, enemy.y, 132, 0.72, 18, 'slam');
+        }
       }
     } else {
       enemy.wander += dt * 0.5;
@@ -380,7 +545,7 @@ function updateEnemies(dt) {
     shot.y += shot.vy * dt;
     if (distance(shot.x, shot.y, player.x, player.y - 20) < 30) {
       shot.life = 0;
-      hurtPlayer(13);
+      hurtPlayer(shot.damage || 13);
     }
   }
   state.projectiles = state.projectiles.filter((s) => s.life > 0);
@@ -443,6 +608,10 @@ function update(dt) {
   if (input.wasPressed('p')) state.paused = !state.paused;
   if (input.wasPressed('escape')) { state.mapOpen = false; state.helpOpen = false; state.paused = false; }
   if (input.wasPressed('n')) announce(audio.toggleMute() ? 'Sound off.' : 'Sound on.');
+  if (input.wasPressed('v')) {
+    state.routeVisible = !state.routeVisible;
+    announce(state.routeVisible ? 'Quest route shown.' : 'Quest route hidden — explore freely.');
+  }
   if (input.wasPressed('r')) { resetGame(); return; }
   if (state.paused || state.mapOpen || state.helpOpen) return;
   if (input.mouse.clicked || input.keys.size > 0) audio.ensureStarted();
@@ -459,7 +628,9 @@ function update(dt) {
   }
   updatePlayer(dt);
   collectNearby();
+  updateRegionEffects(dt);
   updateEnemies(dt);
+  updateHazardRings(dt);
   updateDiscovery();
   state.particles.update(dt);
   const questBefore = state.questIndex;

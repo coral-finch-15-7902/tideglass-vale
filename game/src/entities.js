@@ -31,12 +31,14 @@ export function createEnemies() {
   const enemies = ENEMY_SPAWNS.map(([kind, x, y], i) => ({
     id: `enemy-${i}`, kind, x, y, homeX: x, homeY: y,
     health: ENEMY_TUNING[kind].health, maxHealth: ENEMY_TUNING[kind].health,
-    angle: 0, state: 'idle', hurtFlash: 0, attackCooldown: 0, wander: i * 1.7, alive: true,
+    angle: 0, state: 'idle', hurtFlash: 0, attackCooldown: 1 + (i % 4) * 0.4, wander: i * 1.7, alive: true,
+    mode: 'stalk', modeTime: 0, vx: 0, vy: 0, attackPose: 0,
   }));
   enemies.push({
     id: 'warden', kind: 'warden', x: 3220, y: 430, homeX: 3220, homeY: 430,
     health: ENEMY_TUNING.warden.health, maxHealth: ENEMY_TUNING.warden.health,
-    angle: Math.PI / 2, state: 'idle', hurtFlash: 0, attackCooldown: 0, wander: 0, alive: true, phase: 1,
+    angle: Math.PI / 2, state: 'idle', hurtFlash: 0, attackCooldown: 0.8, wander: 0, alive: true, phase: 1,
+    mode: 'volley', modeTime: 0, vx: 0, vy: 0, attackPose: 0, ringCooldown: 2.2,
   });
   return enemies;
 }

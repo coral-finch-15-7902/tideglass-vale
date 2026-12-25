@@ -10,8 +10,16 @@ Pinewood Watch, Tideglass Lake, the Bell Causeway, Reedwhisper Marsh,
 Sunspill Dunes, the Ruined Observatory, the Crystal Cavern Mouth, Snowgate
 Pass and the Summit Tide Shrine — on foot, by wind-skiff, on a mossback
 mount, and finally by glider. Follow the gold quest route through eight
-quests, gather tideglass and glow-herbs, craft tonics, turn the sky-mirrors,
-mine violet crystals, and face the Tide Warden to relight the shrine.
+quests — or leave it: six hidden places (a resonance-lantern grotto puzzle,
+a giant pine hollow, a marsh lantern circle, an hourglass ruin, a crystal
+resonance shrine and a hermit snow cache) reward free exploration with
+upgrades such as Sail Boost, Wide Lantern, Tonic Mastery and Crystal Edge.
+Regions play differently too: lake wind speeds or slows the skiff, marsh
+poison pools demand the safe stones, dune gusts cut visibility, snow drains
+stamina and crystal fields sharpen your blade. Gather tideglass and
+glow-herbs, craft tonics, turn the sky-mirrors, mine violet crystals, and
+face the Tide Warden — tide-orb volleys and exploding tide rings — to
+relight the shrine.
 
 Everything is procedural: the terrain, props, characters, vehicles, weather,
 day cycle and WebAudio ambience are generated in code. No external assets,
@@ -43,6 +51,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 | Space | Dash |
 | E | Talk, gather, ride / leave a vehicle |
 | M or Tab | Full route map |
+| V | Show / hide the quest route (explore freely) |
 | Q / T | Craft a tonic / drink a tonic |
 | G | Glider (unlocked at the observatory) |
 | H / P / R | Help / pause / restart |
@@ -57,11 +66,12 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 - `game/src/terrain.js` — biomes, water, height, painted ground layer
 - `game/src/entities.js` — player, vehicles, enemies, collectibles, particles
 - `game/src/quests.js` — the eight-quest lantern chain and route
+- `game/src/systems.js` — hidden discoveries, upgrades, side quest, region rules
 - `game/src/input.js` — keyboard and mouse intents
 - `game/src/audio.js` — generated WebAudio ambience and effects
 - `game/src/render-world.js` — terrain, buildings, people, vehicles, foes
 - `game/src/render-ui.js` — HUD, quest tracker, minimap, route map, screens
-- `game/src/shots.js` — deterministic screenshot scenes (`?shot=cover|map|vehicle|boss`)
+- `game/src/shots.js` — deterministic screenshot scenes (`?shot=cover|map|discovery|boss`)
 - `screenshots/` — four real browser renders of the game
 - `main.ts` — hand-in program; writes `dossier.json` via `vendor/makefun-game.ts`
 

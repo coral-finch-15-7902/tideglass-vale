@@ -87,5 +87,5 @@ export function nearestLandmarkName(x, y) {
     const d = Math.hypot(l.x - x, l.y - y);
     if (d < bestDistance) { bestDistance = d; best = l; }
   }
-  return bestDistance < 520 ? best.name : null;
+  return bestDistance < 640 ? best.name : null;
 }

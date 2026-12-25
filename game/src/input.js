@@ -31,7 +31,12 @@ export class Input {
   }
 
   wasPressed(...keys) {
-    return keys.some((k) => this.pressed.has(k));
+    // Consume the press: a frame may run several fixed steps, and one key
+    // tap must board a vehicle once, not board-and-leave in the same frame.
+    const hit = keys.find((k) => this.pressed.has(k));
+    if (hit === undefined) return false;
+    this.pressed.delete(hit);
+    return true;
   }
 
   /** Movement intent in world axes, normalised. */

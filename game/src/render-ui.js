@@ -3,6 +3,7 @@
 import { VIEW, WORLD, PALETTE, FONT, TITLE_FONT, CONTROLS } from './config.js';
 import { LANDMARKS, ROADS } from './world-data.js';
 import { currentQuest, questProgressText, routeToQuest, nearestLandmarkName } from './quests.js';
+import { DISCOVERIES, sideQuestText, activeUpgradeLabels } from './systems.js';
 import { clamp, formatDistance } from './random.js';
 
 function panel(ctx, x, y, w, h, radius = 14) {
@@ -45,18 +46,21 @@ function bar(ctx, x, y, w, h, fraction, colour, label) {
 
 function drawQuestTracker(ctx, state) {
   const quest = currentQuest(state);
-  panel(ctx, 18, 86, 392, 130);
-  text(ctx, '◆ MAIN QUEST', 36, 114, 14, PALETTE.gold, 900);
+  panel(ctx, 16, 74, 348, 118);
+  text(ctx, '◆ MAIN QUEST', 32, 98, 13, PALETTE.gold, 900);
   if (!quest) {
-    text(ctx, 'The Vale Rings Again', 36, 142, 23, PALETTE.paper, 800);
-    text(ctx, 'Free roam: every road is open.', 36, 168, 16, '#cfe8ff', 600);
-    return;
+    text(ctx, 'The Vale Rings Again', 32, 124, 21, PALETTE.paper, 800);
+    text(ctx, 'Free roam: every road is open.', 32, 148, 15, '#cfe8ff', 600);
+  } else {
+    text(ctx, quest.title, 32, 122, 21, PALETTE.paper, 800);
+    const wrapped = wrapText(ctx, questProgressText(state), 316, 14.5);
+    wrapped.slice(0, 2).forEach((line, i) => text(ctx, line, 32, 142 + i * 18, 14.5, '#dff3ff', 600));
+    const dist = Math.hypot(quest.target.x - state.player.x, quest.target.y - state.player.y);
+    text(ctx, `➤ ${quest.target.label} · ${formatDistance(dist)}`, 32, 180, 14, PALETTE.gold, 800);
   }
-  text(ctx, quest.title, 36, 142, 23, PALETTE.paper, 800);
-  const wrapped = wrapText(ctx, questProgressText(state), 356, 15.5);
-  wrapped.slice(0, 2).forEach((line, i) => text(ctx, line, 36, 164 + i * 20, 15.5, '#dff3ff', 600));
-  const dist = Math.hypot(quest.target.x - state.player.x, quest.target.y - state.player.y);
-  text(ctx, `➤ ${quest.target.label} · ${formatDistance(dist)}`, 36, 206, 14.5, PALETTE.gold, 800);
+  // Optional exploration objective, always visible but visually secondary.
+  panel(ctx, 16, 200, 348, 38, 12);
+  text(ctx, `☆ ${sideQuestText(state)}`, 32, 224, 13.5, '#bff5ec', 800);
 }
 
 function wrapText(ctx, value, maxWidth, size) {
@@ -78,11 +82,11 @@ function wrapText(ctx, value, maxWidth, size) {
 }
 
 function drawTitleBadge(ctx, state) {
-  panel(ctx, 18, 16, 392, 60);
-  text(ctx, 'TIDEGLASS VALE', 36, 44, 25, PALETTE.paper, 900, 'left', TITLE_FONT);
+  panel(ctx, 16, 14, 348, 52);
+  text(ctx, 'TIDEGLASS VALE', 32, 40, 23, PALETTE.paper, 900, 'left', TITLE_FONT);
   const region = nearestLandmarkName(state.player.x, state.player.y) || 'The Open Wilds';
   const clock = state.clockLabel;
-  text(ctx, `${region}  ·  ${clock}`, 36, 67, 14.5, '#ffe9a8', 700);
+  text(ctx, `${region}  ·  ${clock}`, 32, 59, 13.5, '#ffe9a8', 700);
 }
 
 function mapTransform(x, y, w, h) {
@@ -102,7 +106,7 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
   ctx.fillRect(x, y, w, h);
   // Roads.
   ctx.strokeStyle = 'rgba(255, 240, 200, 0.95)';
-  ctx.lineWidth = detailed ? 3.4 : 2.2;
+  ctx.lineWidth = detailed ? 3.6 : 2.6;
   ctx.lineJoin = 'round';
   for (const road of ROADS) {
     ctx.beginPath();
@@ -116,8 +120,8 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
   const route = routeToQuest(state);
   if (route.length > 1) {
     ctx.strokeStyle = PALETTE.gold;
-    ctx.lineWidth = detailed ? 5 : 3.4;
-    ctx.setLineDash([10, 8]);
+    ctx.lineWidth = detailed ? 6 : 6.5;
+    ctx.setLineDash(detailed ? [11, 8] : [13, 8]);
     ctx.lineDashOffset = -state.time * 30;
     ctx.shadowColor = 'rgba(0,0,0,0.6)';
     ctx.shadowBlur = 3;
@@ -136,9 +140,9 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
     ctx.fillStyle = discovered ? PALETTE.gold : '#cfe8ff';
     ctx.strokeStyle = '#17202b';
     ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(p.x, p.y, detailed ? 7 : 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y, detailed ? 7.5 : 6.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     if (detailed) {
-      text(ctx, landmark.name, p.x, p.y - 13, 16.5, '#ffffff', 900, 'center');
+      text(ctx, landmark.name, p.x + (landmark.labelDx || 0), p.y - 13 + (landmark.labelDy || 0), 16.5, '#ffffff', 900, 'center');
     }
   }
   // Vehicles.
@@ -148,7 +152,7 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(p.x, p.y - 8); ctx.lineTo(p.x + 7, p.y + 6); ctx.lineTo(p.x - 7, p.y + 6); ctx.closePath();
+    ctx.moveTo(p.x, p.y - 11); ctx.lineTo(p.x + 9, p.y + 8); ctx.lineTo(p.x - 9, p.y + 8); ctx.closePath();
     ctx.fill(); ctx.stroke();
     if (detailed) text(ctx, vehicle.name, p.x, p.y + 24, 13.5, '#bff5ec', 800, 'center');
   }
@@ -162,11 +166,20 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
     ctx.fillStyle = '#ff5a5a';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.4;
-    const s = detailed ? 12 : 8;
+    const s = detailed ? 12 : 10.5;
     ctx.fillRect(-s, -s, s * 2, s * 2);
     ctx.strokeRect(-s, -s, s * 2, s * 2);
     ctx.restore();
     if (detailed) text(ctx, `QUEST: ${quest.target.label}`, p.x, p.y + 34, 15, '#ffd7d7', 900, 'center');
+  }
+  // Hidden discoveries: stars once found, faint question marks with the compass.
+  for (const site of DISCOVERIES) {
+    const found = state.discoveriesFound.has(site.id);
+    if (!found && !state.upgrades.duneCompass && !detailed) continue;
+    if (!found && !state.upgrades.duneCompass) continue;
+    const p = toMap(site.x, site.y);
+    text(ctx, found ? '★' : '?', p.x, p.y + 6, detailed ? 19 : 16, found ? '#ffd166' : '#cfe8ff', 900, 'center');
+    if (detailed && found) text(ctx, site.name, p.x, p.y + 24, 13, '#ffe9a8', 800, 'center');
   }
   // Player arrow.
   const pp = toMap(state.player.x, state.player.y);
@@ -177,7 +190,7 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
   ctx.strokeStyle = '#0b6e7a';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(0, -13); ctx.lineTo(9, 10); ctx.lineTo(0, 5); ctx.lineTo(-9, 10); ctx.closePath();
+  ctx.moveTo(0, -17); ctx.lineTo(12, 13); ctx.lineTo(0, 6); ctx.lineTo(-12, 13); ctx.closePath();
   ctx.fill(); ctx.stroke();
   ctx.restore();
   ctx.restore();
@@ -189,27 +202,29 @@ function drawMapBase(ctx, state, x, y, w, h, detailed) {
 }
 
 function drawMinimap(ctx, state) {
-  const w = 300;
-  const h = 204;
-  const x = VIEW.width - w - 18;
-  const y = 16;
-  panel(ctx, x - 8, y - 8, w + 16, h + 44);
-  text(ctx, 'MAP · ROUTE', x + 4, y + 2, 13.5, PALETTE.gold, 900);
-  text(ctx, 'M full map', x + w - 4, y + 2, 13, '#cfe8ff', 700, 'right');
-  drawMapBase(ctx, state, x, y + 12, w, h - 12, false);
+  const w = 420;
+  const h = 286;
+  const x = VIEW.width - w - 16;
+  const y = 14;
+  panel(ctx, x - 8, y - 8, w + 16, h + 42);
+  text(ctx, 'MAP · GOLD ROUTE', x + 4, y + 4, 15, PALETTE.gold, 900);
+  text(ctx, 'M full map', x + w - 4, y + 4, 13.5, '#cfe8ff', 700, 'right');
+  drawMapBase(ctx, state, x, y + 14, w, h - 14, false);
 }
 
 function drawBottomHud(ctx, state) {
   const player = state.player;
-  panel(ctx, 18, VIEW.height - 104, 430, 88);
-  bar(ctx, 36, VIEW.height - 90, 250, 19, player.health / 100, '#e5484d', `HEALTH ${Math.ceil(player.health)}`);
-  bar(ctx, 36, VIEW.height - 64, 250, 16, player.stamina / 100, '#37c978', 'STAMINA');
+  panel(ctx, 16, VIEW.height - 88, 404, 74);
+  bar(ctx, 32, VIEW.height - 76, 226, 18, player.health / 100, '#e5484d', `HEALTH ${Math.ceil(player.health)}`);
+  bar(ctx, 32, VIEW.height - 52, 226, 15, player.stamina / 100, '#37c978', 'STAMINA');
   const mode = player.vehicle ? `RIDING: ${player.vehicle.name}` : player.gliding ? 'GLIDING' : player.swimming ? 'SWIMMING' : 'ON FOOT';
-  text(ctx, mode, 302, VIEW.height - 74, 15, PALETTE.gold, 900);
-  text(ctx, state.gliderUnlocked ? 'G glider ready' : 'Mirrors unlock glider', 302, VIEW.height - 52, 13, '#cfe8ff', 650);
+  text(ctx, mode, 274, VIEW.height - 62, 14.5, PALETTE.gold, 900);
+  const upgrades = activeUpgradeLabels(state);
+  text(ctx, upgrades.length ? upgrades.slice(0, 2).join(' · ') : (state.gliderUnlocked ? 'G glider ready' : 'Find hidden places ☆'),
+    274, VIEW.height - 40, 12, '#bff5ec', 750);
   // Inventory strip.
   const inv = state.inventory;
-  panel(ctx, VIEW.width - 560, VIEW.height - 104, 542, 88);
+  panel(ctx, VIEW.width - 486, VIEW.height - 88, 470, 74);
   const slots = [
     ['◆', 'Tideglass', inv.shards, '#67e8f9'],
     ['❧', 'Glow-herbs', inv.herbs, '#a7f3d0'],
@@ -218,12 +233,11 @@ function drawBottomHud(ctx, state) {
     ['⚗', 'Tonics', inv.tonics, '#ffb7d5'],
   ];
   slots.forEach(([icon, label, count, colour], i) => {
-    const sx = VIEW.width - 536 + i * 104;
-    text(ctx, icon, sx + 34, VIEW.height - 62, 27, colour, 900, 'center');
-    text(ctx, String(count), sx + 34, VIEW.height - 38, 19, '#ffffff', 900, 'center');
-    text(ctx, label, sx + 34, VIEW.height - 22, 11.5, '#cfe8ff', 700, 'center');
+    const sx = VIEW.width - 466 + i * 90;
+    text(ctx, icon, sx + 34, VIEW.height - 54, 24, colour, 900, 'center');
+    text(ctx, String(count), sx + 34, VIEW.height - 32, 18, '#ffffff', 900, 'center');
+    text(ctx, label, sx + 34, VIEW.height - 18, 11, '#cfe8ff', 700, 'center');
   });
-  text(ctx, 'WASD move · Click strike · E ride/talk · M map · H help', VIEW.width / 2, VIEW.height - 114, 14.5, 'rgba(255,247,227,0.92)', 750, 'center');
 }
 
 function drawPrompt(ctx, state) {
@@ -232,7 +246,7 @@ function drawPrompt(ctx, state) {
   ctx.font = `800 19px ${FONT}`;
   const w = ctx.measureText(state.prompt).width + 44;
   const x = (VIEW.width - w) / 2;
-  const y = VIEW.height - 196;
+  const y = VIEW.height - 168;
   panel(ctx, x, y, w, 46, 23);
   text(ctx, state.prompt, VIEW.width / 2, y + 30, 19, '#ffffff', 850, 'center');
   ctx.restore();
@@ -248,14 +262,35 @@ function drawDialogue(ctx, state) {
   text(ctx, 'E next ▸', 1052, VIEW.height - 150, 15, '#cfe8ff', 800, 'right');
 }
 
+function drawRegionChip(ctx, state) {
+  const effect = state.regionEffect;
+  if (!effect?.label) return;
+  ctx.save();
+  ctx.font = `850 15px ${FONT}`;
+  const label = `${effect.label} — ${effect.detail}`;
+  const w = ctx.measureText(label).width + 40;
+  panel(ctx, (VIEW.width - w) / 2, VIEW.height - 128, w, 34, 17);
+  text(ctx, label, VIEW.width / 2, VIEW.height - 106, 15, '#bff5ec', 850, 'center');
+  ctx.restore();
+}
+
 function drawToast(ctx, state) {
   if (!state.toast || state.toastTime <= 0) return;
   ctx.save();
   ctx.globalAlpha = clamp(state.toastTime, 0, 1);
-  ctx.font = `850 21px ${FONT}`;
-  const w = Math.min(920, ctx.measureText(state.toast).width + 56);
-  panel(ctx, (VIEW.width - w) / 2, 128, w, 52, 16);
-  text(ctx, state.toast, VIEW.width / 2, 162, 21, '#ffe9a8', 850, 'center');
+  if (state.toastTitle) {
+    // Discovery banner: the free-exploration payoff, readable at a glance.
+    ctx.font = `850 20px ${FONT}`;
+    const w = Math.min(700, Math.max(540, ctx.measureText(state.toast).width + 48));
+    panel(ctx, (VIEW.width - w) / 2 - 70, 496, w, 86, 18);
+    text(ctx, `★ ${state.toastTitle} ★`, VIEW.width / 2 - 70, 528, 17, PALETTE.gold, 900, 'center');
+    text(ctx, state.toast, VIEW.width / 2 - 70, 560, 19, '#ffffff', 850, 'center');
+  } else {
+    ctx.font = `850 20px ${FONT}`;
+    const w = Math.min(920, ctx.measureText(state.toast).width + 56);
+    panel(ctx, (VIEW.width - w) / 2, 238, w, 50, 16);
+    text(ctx, state.toast, VIEW.width / 2, 270, 20, '#ffe9a8', 850, 'center');
+  }
   ctx.restore();
 }
 
@@ -264,9 +299,9 @@ function drawBossBar(ctx, state) {
   if (!warden?.alive) return;
   const dist = Math.hypot(warden.x - state.player.x, warden.y - state.player.y);
   if (dist > 780 && state.screen !== 'boss-shot') return;
-  panel(ctx, 330, 16, 620, 64);
-  text(ctx, 'THE TIDE WARDEN · Keeper of the First Lantern', VIEW.width / 2, 42, 18, '#e9d5ff', 900, 'center');
-  bar(ctx, 356, 50, 568, 18, warden.health / warden.maxHealth, '#8b5cf6', `${Math.ceil(warden.health)} / ${warden.maxHealth}`);
+  panel(ctx, 382, 14, 446, 62);
+  text(ctx, 'THE TIDE WARDEN', 605, 40, 19, '#e9d5ff', 900, 'center');
+  bar(ctx, 402, 48, 406, 18, warden.health / warden.maxHealth, '#8b5cf6', `${Math.ceil(warden.health)} / ${warden.maxHealth}`);
 }
 
 export function drawFullMap(ctx, state) {
@@ -301,7 +336,7 @@ function drawTitleScreen(ctx, state) {
   text(ctx, 'Press ENTER or click to begin', VIEW.width / 2, 448, 25, '#ffffff', 900, 'center');
   ctx.restore();
   text(ctx, 'WASD move · Mouse strike · E talk / ride · M route map · H help', VIEW.width / 2, 500, 16.5, '#cfe8ff', 750, 'center');
-  text(ctx, '8 quests · 10 landmarks · 3 ways to travel · 1 Warden', VIEW.width / 2, 540, 17, PALETTE.gold, 850, 'center');
+  text(ctx, '8 quests · 6 hidden places · upgrades · 3 ways to travel · 1 Warden', VIEW.width / 2, 540, 17, PALETTE.gold, 850, 'center');
 }
 
 function drawHelp(ctx) {
@@ -340,6 +375,7 @@ export function drawInterface(ctx, state) {
   drawMinimap(ctx, state);
   drawBottomHud(ctx, state);
   drawBossBar(ctx, state);
+  drawRegionChip(ctx, state);
   drawPrompt(ctx, state);
   drawDialogue(ctx, state);
   drawToast(ctx, state);

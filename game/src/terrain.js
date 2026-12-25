@@ -2,7 +2,7 @@
 
 import { WORLD, PALETTE } from './config.js';
 import { makeNoise, clamp } from './random.js';
-import { ROADS } from './world-data.js';
+import { ROADS, POISON_POOLS, SAFE_STONES } from './world-data.js';
 
 const noise = makeNoise('tideglass-terrain');
 const detail = makeNoise('tideglass-detail');
@@ -22,15 +22,31 @@ export function canalDistance(x, y) {
 }
 
 export function biomeAt(x, y) {
-  if (ellipseDistance(x, y, LAKE) < 1) return 'lake';
+  // Wobbling borders, so regions melt into each other instead of ending
+  // in straight rectangles on the ground and the map.
+  const wobble = (noise(x, y, 0.0011) - 0.5) * 340;
+  const wobbleY = (detail(x, y, 0.0013) - 0.5) * 300;
+  if (ellipseDistance(x, y, LAKE) < 1 + (noise(x, y, 0.002) - 0.5) * 0.05) return 'lake';
   if (y > 980 && y < 2150 && canalDistance(x, y) < 46) return 'canal';
-  if (x > 2350 && y < 760) return 'snow';
-  if (x > 2750 && y > 850 && y < 1550) return 'crystal';
-  if (x > 2400 && y > 1600) return 'dunes';
-  if (x < 1250 && y > 1620) return 'marsh';
-  if (x < 1350 && y < 820) return 'pinewood';
-  if (y < 620 && x > 1350) return 'highland';
+  if (x + wobble > 2350 && y + wobbleY < 760) return 'snow';
+  if (x + wobble > 2750 && y > 850 + wobbleY && y < 1550 + wobbleY) return 'crystal';
+  if (x + wobble > 2400 && y + wobbleY > 1600) return 'dunes';
+  if (x + wobble < 1250 && y + wobbleY > 1620) return 'marsh';
+  if (x + wobble < 1350 && y + wobbleY < 820) return 'pinewood';
+  if (y + wobbleY < 620 && x > 1350) return 'highland';
   return 'meadow';
+}
+
+export function inPoisonPool(x, y) {
+  return POISON_POOLS.some((pool) => {
+    const dx = (x - pool.x) / pool.rx;
+    const dy = (y - pool.y) / pool.ry;
+    return dx * dx + dy * dy < 1;
+  });
+}
+
+export function onSafeStone(x, y) {
+  return SAFE_STONES.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < 58);
 }
 
 export function isWater(x, y) {
@@ -155,6 +171,24 @@ export function paintGroundLayer() {
       ctx.lineCap = 'round';
       ctx.stroke();
     }
+  }
+  // Marsh poison pools and the pale safe-stone path across them.
+  for (const pool of POISON_POOLS) {
+    ctx.beginPath();
+    ctx.ellipse(pool.x * scale, pool.y * scale, pool.rx * scale, pool.ry * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(74, 222, 128, 0.5)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(22, 101, 52, 0.65)';
+    ctx.lineWidth = 4 * scale;
+    ctx.stroke();
+  }
+  for (const [sx, sy] of SAFE_STONES) {
+    ctx.beginPath();
+    ctx.ellipse(sx * scale, sy * scale, 34 * scale, 20 * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#e7e5d8';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(90, 90, 70, 0.6)';
+    ctx.stroke();
   }
   // Town plaza and dock.
   ctx.fillStyle = '#e8d5a8';

@@ -73,6 +73,7 @@ export const CONTROLS = [
   ['Space', 'Dash'],
   ['E', 'Talk, gather, ride / leave vehicle'],
   ['M or Tab', 'Full route map'],
+  ['V', 'Show / hide quest route'],
   ['Q / T', 'Craft tonic / drink tonic'],
   ['G', 'Glider (once unlocked)'],
   ['H / P / R', 'Help / pause / restart'],

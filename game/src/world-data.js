@@ -4,16 +4,24 @@ import { SeededRandom } from './random.js';
 import { biomeAt, isWater } from './terrain.js';
 
 export const LANDMARKS = [
-  { id: 'town', name: 'Lantern Canal Town', x: 620, y: 1180, icon: 'town', blurb: 'Canal houses, market stalls and the skiff dock.' },
-  { id: 'pinewatch', name: 'Pinewood Watch', x: 760, y: 430, icon: 'tower', blurb: 'A timber watchtower over the mossback trails.' },
+  { id: 'town', name: 'Lantern Canal Town', x: 620, y: 1180, icon: 'town', labelDx: -18, labelDy: -16, blurb: 'Canal houses, market stalls and the skiff dock.' },
+  { id: 'pinewatch', name: 'Pinewood Watch', x: 760, y: 430, icon: 'tower', labelDx: -34, labelDy: -16, blurb: 'A timber watchtower over the mossback trails.' },
   { id: 'lake', name: 'Tideglass Lake', x: 1780, y: 1080, icon: 'lake', blurb: 'A glassy lake that rings like a bell at dawn.' },
   { id: 'causeway', name: 'Bell Causeway', x: 1780, y: 760, icon: 'bridge', blurb: 'An arched stone causeway across the north lake.' },
-  { id: 'observatory', name: 'Ruined Observatory', x: 1850, y: 330, icon: 'dome', blurb: 'Broken mirrors still track the wandering moon.' },
-  { id: 'marsh', name: 'Reedwhisper Marsh', x: 700, y: 1960, icon: 'reed', blurb: 'Fireflies, herbs and mischievous marsh sprites.' },
+  { id: 'observatory', name: 'Ruined Observatory', x: 1850, y: 330, icon: 'dome', labelDx: -28, labelDy: -18, blurb: 'Broken mirrors still track the wandering moon.' },
+  { id: 'marsh', name: 'Reedwhisper Marsh', x: 700, y: 1960, icon: 'reed', labelDx: -30, labelDy: -16, blurb: 'Fireflies, herbs and mischievous marsh sprites.' },
   { id: 'dunes', name: 'Sunspill Dunes', x: 2920, y: 1960, icon: 'dune', blurb: 'Warm dunes hiding tideglass shards.' },
-  { id: 'cavern', name: 'Crystal Cavern Mouth', x: 3060, y: 1180, icon: 'crystal', blurb: 'Violet crystals hum beside a dark cave mouth.' },
-  { id: 'snowgate', name: 'Snowgate Pass', x: 2620, y: 520, icon: 'gate', blurb: 'A wind-cut gate into the high snowfields.' },
-  { id: 'shrine', name: 'Summit Tide Shrine', x: 3220, y: 300, icon: 'shrine', blurb: 'Where the Tide Warden guards the first lantern.' },
+  { id: 'cavern', name: 'Crystal Cavern Mouth', x: 3060, y: 1180, icon: 'crystal', labelDx: -44, labelDy: -16, blurb: 'Violet crystals hum beside a dark cave mouth.' },
+  { id: 'snowgate', name: 'Snowgate Pass', x: 2620, y: 520, icon: 'gate', labelDx: 42, labelDy: 30, blurb: 'A wind-cut gate into the high snowfields.' },
+  { id: 'shrine', name: 'Summit Tide Shrine', x: 3220, y: 300, icon: 'shrine', labelDx: -52, labelDy: -18, blurb: 'Where the Tide Warden guards the first lantern.' },
+];
+
+export const POISON_POOLS = [
+  { x: 560, y: 2050, rx: 130, ry: 62 }, { x: 850, y: 1980, rx: 150, ry: 70 },
+  { x: 760, y: 2220, rx: 170, ry: 66 }, { x: 1080, y: 2070, rx: 120, ry: 58 },
+];
+export const SAFE_STONES = [
+  [620, 1960], [700, 2020], [790, 2070], [880, 2110], [980, 2140],
 ];
 
 export const landmarkById = (id) => LANDMARKS.find((l) => l.id === id);
@@ -78,6 +86,12 @@ export function buildBuildings() {
   // Snowgate and summit shrine.
   buildings.push({ kind: 'gate', x: 2620, y: 520, w: 150, h: 130, roof: '#8d99ae', label: 'Snowgate Pass' });
   buildings.push({ kind: 'shrine', x: 3220, y: 300, w: 220, h: 180, roof: '#ffc94d', label: 'Summit Tide Shrine' });
+  // Unique landmark silhouettes, readable from far away.
+  buildings.push({ kind: 'bellTower', x: 650, y: 1015, w: 92, h: 210, roof: '#0b6e7a', label: '' });
+  buildings.push({ kind: 'treehouse', x: 430, y: 650, w: 170, h: 220, roof: '#2e7d5b', label: '' });
+  buildings.push({ kind: 'hourglass', x: 2680, y: 2180, w: 150, h: 190, roof: '#d9a95f', label: '' });
+  buildings.push({ kind: 'crystalSpires', x: 3060, y: 1110, w: 230, h: 210, roof: '#8b5cf6', label: '' });
+  buildings.push({ kind: 'grotto', x: 1320, y: 1495, w: 250, h: 170, roof: '#5a6b7a', label: '' });
   // Causeway bell arch.
   buildings.push({ kind: 'arch', x: 1780, y: 760, w: 170, h: 110, roof: '#d9a95f', label: 'Bell Causeway' });
   return buildings;
@@ -99,7 +113,7 @@ export function scatterProps(seed) {
       if (roll < 0.16) kind = 'lily';
       else continue;
     } else if (biome === 'pinewood') kind = roll < 0.82 ? 'pine' : 'rock';
-    else if (biome === 'marsh') kind = roll < 0.55 ? 'reed' : roll < 0.8 ? 'willow' : 'rock';
+    else if (biome === 'marsh') kind = roll < 0.42 ? 'reed' : roll < 0.62 ? 'glowplant' : roll < 0.84 ? 'willow' : 'rock';
     else if (biome === 'dunes') kind = roll < 0.3 ? 'cactus' : roll < 0.62 ? 'rock' : 'tuft';
     else if (biome === 'snow') kind = roll < 0.55 ? 'snowpine' : 'rock';
     else if (biome === 'crystal') kind = roll < 0.5 ? 'crystal' : 'rock';
