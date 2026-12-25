@@ -210,6 +210,33 @@ function drawMinimap(ctx, state) {
   text(ctx, 'MAP · GOLD ROUTE', x + 4, y + 4, 15, PALETTE.gold, 900);
   text(ctx, 'M full map', x + w - 4, y + 4, 13.5, '#cfe8ff', 700, 'right');
   drawMapBase(ctx, state, x, y + 14, w, h - 14, false);
+  // One-line legend in the panel's bottom strip: route, quest, vehicle.
+  const ly = y + h + 23;
+  ctx.save();
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 4.5;
+  ctx.setLineDash([9, 6]);
+  ctx.beginPath(); ctx.moveTo(x + 8, ly - 5); ctx.lineTo(x + 44, ly - 5); ctx.stroke();
+  ctx.setLineDash([]);
+  text(ctx, 'Gold route', x + 52, ly, 13.5, '#ffe9a8', 800);
+  ctx.translate(x + 172, ly - 5);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#ff5a5a';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.8;
+  ctx.fillRect(-7, -7, 14, 14);
+  ctx.strokeRect(-7, -7, 14, 14);
+  ctx.restore();
+  text(ctx, 'Red quest', x + 190, ly, 13.5, '#ffd7d7', 800);
+  ctx.save();
+  ctx.fillStyle = '#19b8a6';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x + 302, ly - 14); ctx.lineTo(x + 311, ly + 3); ctx.lineTo(x + 293, ly + 3); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+  text(ctx, 'Teal vehicle', x + 320, ly, 13.5, '#bff5ec', 800);
 }
 
 function drawBottomHud(ctx, state) {

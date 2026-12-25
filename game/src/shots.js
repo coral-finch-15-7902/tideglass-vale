@@ -16,6 +16,7 @@ export function stageScreenshotScene(state, name) {
   state.toastTime = 0;
   state.routeVisible = true;
   state.hazardRings = [];
+  state.floaters = [];
   const player = state.player;
   player.health = 92;
   player.stamina = 84;
@@ -82,11 +83,16 @@ export function stageScreenshotScene(state, name) {
     state.dayFraction = 0.16;
     state.prompt = '';
     state.toastTitle = 'DISCOVERY';
-    state.toast = 'Sunken Bell Grotto · Sail Boost unlocked · +12 coins';
+    state.toast = 'Sunken Bell Grotto · Sail Boost +22% speed · +12 coins';
     state.toastTime = 5;
     state.regionEffect = { label: 'Off-route · RESONANCE PUZZLE SOLVED', detail: 'Wave → Bell → Star' };
     for (let i = 0; i < 26; i += 1) {
       state.particles.trail(1320 + Math.sin(i * 2.4) * 90, 1500 + (i % 7) * 18, 'rgba(255,214,120,0.95)', 5);
+    }
+    // Wind streaks pouring off the skiff's sail: the boost, made visible.
+    for (let i = 0; i < 22; i += 1) {
+      state.particles.trail(1005 + i * 13, 1578 + Math.sin(i * 1.9) * 22, 'rgba(94,234,212,0.95)', 4.6);
+      state.particles.trail(1025 + i * 13, 1636 + Math.cos(i * 1.6) * 18, 'rgba(255,214,120,0.9)', 4.2);
     }
     return;
   }
@@ -104,30 +110,37 @@ export function stageScreenshotScene(state, name) {
     state.upgrades.sailBoost = true;
     state.upgrades.crystalEdge = true;
     state.sideQuest.done = true;
-    player.x = 2920; player.y = 580; player.angle = -0.85; player.facing = 1; player.moving = true;
-    player.attackSwing = 0.2;
+    state.routeVisible = false; // gold line hidden: the fight owns the frame
+    // One clear exchange: the player dashes out of the tide ring and lands
+    // a sword hit (flash, sparks, damage number) while the Warden, staff
+    // raised mid-cast, answers with tide-orbs.
+    player.x = 2935; player.y = 505; player.angle = -0.62; player.facing = 1; player.moving = true;
+    player.attackSwing = 0.26; // blade sweeping up through the arc
     player.dashTime = 0.14; // mid-dash through the tide ring
     const warden = state.enemies.find((e) => e.kind === 'warden');
-    warden.x = 3140; warden.y = 430; warden.health = Math.round(warden.maxHealth * 0.62);
-    warden.state = 'chase'; warden.phase = 2; warden.attackPose = 1; warden.hurtFlash = 0;
+    warden.x = 3015; warden.y = 485; warden.health = Math.round(warden.maxHealth * 0.62);
+    warden.state = 'chase'; warden.phase = 2; warden.attackPose = 1; warden.hurtFlash = 0.22;
+    state.floaters = [{
+      x: warden.x - 70, y: warden.y - 170, text: '-34', colour: '#ffe9a8',
+      size: 34, life: 0.95, maxLife: 0.95,
+    }];
     state.projectiles = [
-      { x: 3115, y: 445, vx: -210, vy: 85, life: 2, damage: 13 },
-      { x: 3065, y: 500, vx: -235, vy: 45, life: 2, damage: 13 },
-      { x: 3135, y: 390, vx: -165, vy: 135, life: 2, damage: 13 },
-      { x: 3035, y: 545, vx: -190, vy: 20, life: 2, damage: 13 },
+      { x: 2990, y: 375, vx: -200, vy: 95, life: 2, damage: 13 },
+      { x: 2960, y: 420, vx: -230, vy: 40, life: 2, damage: 13 },
+      { x: 3020, y: 335, vx: -160, vy: 140, life: 2, damage: 13 },
     ];
     state.hazardRings = [
-      { x: 2920, y: 580, radius: 118, timer: 0.42, duration: 0.95, damage: 16, kind: 'tide' },
-      { x: 3115, y: 495, radius: 104, timer: 0.68, duration: 1.2, damage: 14, kind: 'tide' },
+      { x: 2850, y: 520, radius: 112, timer: 0.42, duration: 0.95, damage: 16, kind: 'tide' },
     ];
     for (let i = 0; i < 20; i += 1) {
-      state.particles.trail(player.x - i * 10, player.y + 14 + Math.sin(i) * 6, 'rgba(255,201,77,0.95)', 5.5);
+      state.particles.trail(player.x - 14 - i * 11, player.y + 16 + Math.sin(i) * 6, 'rgba(255,201,77,0.95)', 5.5);
     }
-    state.particles.burst(warden.x - 30, warden.y - 90, '#c4b5fd', 18, 210, 0.8, 5.5);
-    state.camera = { x: 3060, y: 520, zoom: 0.95 };
+    state.particles.burst(warden.x - 40, warden.y - 15, '#ffd166', 16, 230, 0.7, 5);
+    state.particles.burst(warden.x - 40, warden.y - 15, '#ffffff', 10, 180, 0.6, 4);
+    state.camera = { x: 2945, y: 500, zoom: 1.22 };
     state.dayFraction = 0.52; // violet dusk
     state.prompt = 'Dash through the tide ring · Space';
-    state.regionEffect = { label: 'Snowfields · BITTER COLD', detail: 'Stamina drains faster' };
+    state.regionEffect = { label: '', detail: '' };
     return;
   }
 

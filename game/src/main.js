@@ -41,6 +41,7 @@ export function createGameState(seed = SEED) {
     collectibles: createCollectibles(seed),
     particles: new ParticleField(),
     projectiles: [],
+    floaters: [],
     inventory: { shards: 0, herbs: 0, crystals: 0, coins: 0, tonics: 1 },
     questIndex: 0,
     questKills: 0,
@@ -278,6 +279,14 @@ function damageEnemy(enemy, amount) {
   enemy.hurtFlash = 0.22;
   enemy.state = 'chase';
   state.particles.burst(enemy.x, enemy.y - 30, enemy.kind === 'warden' ? '#c4b5fd' : '#ffd166', 12, 170, 0.55, 4.5);
+  // Damage number over the foe, sized up for the Warden.
+  const big = enemy.kind === 'warden';
+  state.floaters.push({
+    x: enemy.x + (big ? -34 : 0), y: enemy.y - (big ? 196 : 84),
+    text: `-${Math.round(amount)}`, colour: big ? '#ffe9a8' : '#ffd166',
+    size: big ? 34 : 24, life: 0.95, maxLife: 0.95,
+  });
+  if (state.floaters.length > 14) state.floaters.splice(0, state.floaters.length - 14);
   if (enemy.health > 0) {
     if (enemy.kind === 'warden' && enemy.health < enemy.maxHealth * 0.45 && enemy.phase === 1) {
       enemy.phase = 2;
@@ -633,6 +642,8 @@ function update(dt) {
   updateHazardRings(dt);
   updateDiscovery();
   state.particles.update(dt);
+  for (const floater of state.floaters) { floater.y -= 46 * dt; floater.life -= dt; }
+  state.floaters = state.floaters.filter((floater) => floater.life > 0);
   const questBefore = state.questIndex;
   checkQuestAdvance(state, announce);
   if (state.questIndex !== questBefore && state.wardenDefeated && !currentQuest(state)) {

@@ -416,6 +416,9 @@ export function drawNameplate(ctx, x, y, text, size = 15, colour = '#fff7e3') {
   ctx.save();
   ctx.font = `700 ${size}px system-ui, sans-serif`;
   const w = ctx.measureText(text).width + 18;
+  // Keep the whole plate on screen near the edges instead of cropping it.
+  x = clamp(x, w / 2 + 6, VIEW.width - w / 2 - 6);
+  y = clamp(y, size, VIEW.height - size * 0.6);
   ctx.fillStyle = 'rgba(14, 26, 36, 0.78)';
   ctx.beginPath(); ctx.roundRect(x - w / 2, y - size * 0.85, w, size * 1.55, 8); ctx.fill();
   ctx.strokeStyle = 'rgba(255,201,77,0.75)';
@@ -538,6 +541,20 @@ function drawPerson(ctx, state, x, y, colour, name, role, isPlayer = false) {
     ctx.fillStyle = '#7a4b00';
     ctx.fillRect(-7, -2.4, 8, 4.8);
     ctx.restore();
+    if (player.attackSwing > 0) {
+      // Bright swoosh arc trailing the blade, so a strike reads at a glance.
+      ctx.save();
+      ctx.translate(15, -14 - bob);
+      ctx.fillStyle = `rgba(147, 224, 255, ${0.52 * (1 - swing * 0.55)})`;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 56, swordAngle - 1.05, swordAngle + 0.12);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.85 * (1 - swing * 0.5)})`;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, 0, 54, swordAngle - 0.95, swordAngle + 0.1); ctx.stroke();
+      ctx.restore();
+    }
     if (player.hurtFlash > 0) {
       ctx.fillStyle = `rgba(255,80,80,${player.hurtFlash * 0.55})`;
       ctx.beginPath(); ctx.arc(0, -24 - bob, 27, 0, Math.PI * 2); ctx.fill();
@@ -703,8 +720,8 @@ function drawEnemy(ctx, state, enemy) {
     aura.addColorStop(1, 'rgba(139,92,246,0)');
     ctx.fillStyle = aura;
     ctx.beginPath(); ctx.arc(0, -70 + hover, 130 + (enemy.attackPose || 0) * 55, 0, Math.PI * 2); ctx.fill();
-    // Robed body.
-    ctx.fillStyle = flash ? '#ffffff' : '#2c2a4a';
+    // Robed body. Hit flash tints violet-white so it reads against snow.
+    ctx.fillStyle = flash ? '#574e8f' : '#2c2a4a';
     ctx.beginPath();
     ctx.moveTo(0, -148 + hover);
     ctx.quadraticCurveTo(46, -120 + hover, 40, 22);
@@ -755,7 +772,30 @@ function drawEnemy(ctx, state, enemy) {
   }
 }
 
+function drawFloaters(ctx, state) {
+  // Rising combat text: damage numbers and hit callouts over foes.
+  for (const floater of state.floaters || []) {
+    const p = worldToScreen(state, floater.x, floater.y);
+    const alpha = clamp(floater.life / floater.maxLife, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `900 ${floater.size || 26}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(14, 26, 36, 0.85)';
+    ctx.strokeText(floater.text, p.x, p.y);
+    ctx.fillStyle = floater.colour || '#ffd166';
+    ctx.fillText(floater.text, p.x, p.y);
+    ctx.restore();
+  }
+}
+
 function drawLandmarkLabels(ctx, state) {
+  // During the Warden fight the boss bar owns the top of the screen;
+  // landmark plates would only fight it and the minimap for space.
+  const warden = state.enemies.find((e) => e.kind === 'warden');
+  if (warden?.alive && Math.hypot(warden.x - state.player.x, warden.y - state.player.y) < 780) return;
   for (const landmark of LANDMARKS) {
     if (!state.discovered.has(landmark.id)) continue;
     if (Math.hypot(landmark.x - state.player.x, landmark.y - state.player.y) > 760) continue;
@@ -811,7 +851,9 @@ function drawDiscoverySites(ctx, state) {
       ctx.beginPath(); ctx.arc(0, -18, 58, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
-    if ((found && Math.hypot(site.x - state.player.x, site.y - state.player.y) < 760) || Math.hypot(site.x - state.player.x, site.y - state.player.y) < 260) {
+    const wardenNear = state.enemies.some((e) => e.kind === 'warden' && e.alive
+      && Math.hypot(e.x - state.player.x, e.y - state.player.y) < 780);
+    if (!wardenNear && ((found && Math.hypot(site.x - state.player.x, site.y - state.player.y) < 760) || Math.hypot(site.x - state.player.x, site.y - state.player.y) < 260)) {
       drawNameplate(ctx, p.x, p.y - 118 * z, found ? `★ ${site.name}` : `? Hidden place`, 16, found ? '#ffe9a8' : '#cfe8ff');
     }
   }
@@ -865,7 +907,7 @@ function drawHazardRings(ctx, state) {
     ctx.lineWidth = 6 / z;
     ctx.beginPath(); ctx.arc(0, 0, ring.radius * progress, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-    if (ring.timer > 0) drawNameplate(ctx, p.x, p.y - ring.radius * 0.62 * z - 16, ring.kind === 'tide' ? 'TIDE RING — DASH!' : 'SLAM — MOVE!', 15, '#ffb7b7');
+    if (ring.timer > 0) drawNameplate(ctx, p.x, p.y + ring.radius * 0.62 * z + 20, ring.kind === 'tide' ? 'TIDE RING — DASH!' : 'SLAM — MOVE!', 15, '#ffb7b7');
   }
 }
 
@@ -937,6 +979,7 @@ export function drawWorld(ctx, state) {
     ellipse(ctx, p.x, p.y, particle.size, particle.size, particle.colour);
   }
   ctx.globalAlpha = 1;
+  drawFloaters(ctx, state);
   drawLandmarkLabels(ctx, state);
   drawCloudsAndWeather(ctx, state);
   // Day-cycle tint.
