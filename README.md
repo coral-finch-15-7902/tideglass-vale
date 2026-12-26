@@ -1,4 +1,4 @@
-# Tideglass Vale — Lanterns Across the Open Wilds
+# Tideglass Vale — 10 Landmarks · 8 Quests · 6 Hidden Discoveries
 
 [![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/coral-finch-15-7902/tideglass-vale/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
@@ -64,9 +64,9 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 - `game/src/random.js` — seeded randomness and value noise
 - `game/src/world-data.js` — landmarks, roads, NPCs, buildings, props
 - `game/src/terrain.js` — biomes, water, height, painted ground layer
-- `game/src/entities.js` — player, vehicles, enemies, collectibles, particles
-- `game/src/quests.js` — the eight-quest lantern chain and route
-- `game/src/systems.js` — hidden discoveries, upgrades, side quest, region rules
+- `game/src/player-vehicles-enemies.js` — player, vehicles, enemies, collectibles, particles
+- `game/src/quest-chain-and-route.js` — the eight-quest lantern chain and route
+- `game/src/discovery-upgrade-region-systems.js` — hidden discoveries, upgrades, side quest, region rules
 - `game/src/input.js` — keyboard and mouse intents
 - `game/src/audio.js` — generated WebAudio ambience and effects
 - `game/src/render-world.js` — terrain, buildings, people, vehicles, foes

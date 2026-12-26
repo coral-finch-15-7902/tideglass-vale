@@ -3,8 +3,8 @@
 import { VIEW, PALETTE } from './config.js';
 import { GROUND_SCALE } from './terrain.js';
 import { LANDMARKS } from './world-data.js';
-import { currentQuest } from './quests.js';
-import { DISCOVERIES, PUZZLE_LANTERNS } from './systems.js';
+import { currentQuest } from './quest-chain-and-route.js';
+import { DISCOVERIES, PUZZLE_LANTERNS } from './discovery-upgrade-region-systems.js';
 import { clamp } from './random.js';
 
 export function worldToScreen(state, x, y) {
@@ -949,6 +949,28 @@ function drawDiscoverySites(ctx, state) {
       ctx.beginPath(); ctx.moveTo(-52, 24); ctx.lineTo(0, -42); ctx.lineTo(52, 24); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#c84b4b';
       ctx.beginPath(); ctx.moveTo(-52, 24); ctx.lineTo(0, -42); ctx.lineTo(14, 24); ctx.closePath(); ctx.fill();
+    } else if (site.icon === 'hourglass') {
+      // Giant stone hourglass: twin triangles, gold sand still falling.
+      ctx.fillStyle = '#6b5a44';
+      ctx.beginPath(); ctx.roundRect(-46, -118, 92, 14, 5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-46, 12, 92, 14, 5); ctx.fill();
+      ctx.fillRect(-46, -118, 10, 144); ctx.fillRect(36, -118, 10, 144);
+      ctx.fillStyle = 'rgba(190,230,240,0.55)';
+      ctx.beginPath(); ctx.moveTo(-34, -104); ctx.lineTo(34, -104); ctx.lineTo(0, -46); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-34, 12); ctx.lineTo(34, 12); ctx.lineTo(0, -46); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = found ? '#ffd166' : '#d9a84e';
+      ctx.beginPath(); ctx.moveTo(-26, -104); ctx.lineTo(26, -104); ctx.lineTo(0, -58); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-24, 12); ctx.lineTo(24, 12); ctx.lineTo(0, -30); ctx.closePath(); ctx.fill();
+      ctx.fillRect(-2, -58, 4, 30);
+    } else if (site.icon === 'pine') {
+      ctx.fillStyle = '#5a4028'; ctx.fillRect(-16, -70, 32, 94);
+      ctx.fillStyle = '#14532d';
+      for (const [oy, w] of [[-150, 66], [-112, 84], [-72, 100]]) {
+        ctx.beginPath(); ctx.moveTo(-w / 2, oy + 44); ctx.lineTo(0, oy); ctx.lineTo(w / 2, oy + 44); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#2a1a0c';
+      ctx.beginPath(); ctx.ellipse(0, -6, 13, 22, 0, 0, Math.PI * 2); ctx.fill();
+      if (found) { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(0, -6, 6, 0, Math.PI * 2); ctx.fill(); }
     } else if (site.icon === 'crystal') {
       for (const [ox, h] of [[-34, 66], [0, 96], [34, 72]]) {
         ctx.fillStyle = found ? '#c4b5fd' : '#8b5cf6';

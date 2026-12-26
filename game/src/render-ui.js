@@ -2,8 +2,8 @@
 
 import { VIEW, WORLD, PALETTE, FONT, TITLE_FONT, CONTROLS } from './config.js';
 import { LANDMARKS, ROADS } from './world-data.js';
-import { currentQuest, questProgressText, routeToQuest, nearestLandmarkName } from './quests.js';
-import { DISCOVERIES, sideQuestText, activeUpgradeLabels } from './systems.js';
+import { currentQuest, questProgressText, routeToQuest, nearestLandmarkName } from './quest-chain-and-route.js';
+import { DISCOVERIES, sideQuestText, activeUpgradeLabels } from './discovery-upgrade-region-systems.js';
 import { clamp, formatDistance } from './random.js';
 
 function panel(ctx, x, y, w, h, radius = 14) {
@@ -84,9 +84,9 @@ function wrapText(ctx, value, maxWidth, size) {
 function drawTitleBadge(ctx, state) {
   if (state.cinematic === 'cover') {
     // Cover title block: name, promise, one quest line. Nothing else.
-    panel(ctx, 16, 14, 430, 104, 18);
-    text(ctx, 'TIDEGLASS VALE', 34, 56, 34, PALETTE.paper, 900, 'left', TITLE_FONT);
-    text(ctx, 'SAIL THE VALE. AWAKEN THE TIDE.', 34, 84, 16.5, PALETTE.gold, 900);
+    panel(ctx, 16, 14, 470, 104, 18);
+    text(ctx, 'TIDEGLASS VALE', 34, 56, 36, PALETTE.paper, 900, 'left', TITLE_FONT);
+    text(ctx, '10 LANDMARKS · 8 QUESTS · 6 HIDDEN DISCOVERIES', 34, 84, 16.5, PALETTE.gold, 900);
     const quest = currentQuest(state);
     text(ctx, quest ? `◆ ${quest.title} — ${quest.target.label}` : '◆ The Vale Rings Again',
       34, 108, 15.5, '#dff3ff', 800);
@@ -425,7 +425,7 @@ function drawTitleScreen(ctx, state) {
   text(ctx, 'Press ENTER or click to begin', VIEW.width / 2, 448, 25, '#ffffff', 900, 'center');
   ctx.restore();
   text(ctx, 'WASD move · Mouse strike · E talk / ride · M route map · H help', VIEW.width / 2, 500, 16.5, '#cfe8ff', 750, 'center');
-  text(ctx, '8 quests · 6 hidden places · upgrades · 3 ways to travel · 1 Warden', VIEW.width / 2, 540, 17, PALETTE.gold, 850, 'center');
+  text(ctx, '10 landmarks · 8 quests · 6 hidden discoveries · sail, ride, glide', VIEW.width / 2, 540, 17, PALETTE.gold, 850, 'center');
 }
 
 function drawHelp(ctx) {

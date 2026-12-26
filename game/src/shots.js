@@ -37,6 +37,9 @@ export function stageScreenshotScene(state, name) {
     state.upgrades.sailBoost = true;
     state.upgrades.lanternRange = true;
     player.x = 760; player.y = 1210; player.angle = -0.5; player.facing = 1;
+    state.vehicles[0].x = 1010; state.vehicles[0].y = 1330; // Wind-Skiff, clear of labels
+    state.vehicles[1].x = 1010; state.vehicles[1].y = 560; // Mossback east of Pinewood
+    state.vehicles[2].x = 1010; state.vehicles[2].y = 1960; // Marsh Skiff east of marsh
     state.camera = { x: 760, y: 1180, zoom: 1.02 };
     state.dayFraction = 0.22;
     state.mapOpen = true;
@@ -65,35 +68,34 @@ export function stageScreenshotScene(state, name) {
   }
 
   if (name === 'discovery') {
-    // Free exploration, off the gold route: the Sunken Bell Grotto puzzle
-    // solved, chest open, Sail Boost unlocked. Route line hidden with V.
-    state.questIndex = 1;
+    // Free exploration in a second biome: the Hourglass Ruin in the dunes,
+    // reached on the Mossback Mount. Dune Compass unlocked, chest open.
+    state.questIndex = 5;
     state.talkedTo.add('elder');
-    state.inventory = { shards: 4, herbs: 3, crystals: 1, coins: 24, tonics: 2 };
-    state.discovered = new Set(['town', 'lake', 'causeway']);
-    state.discoveriesFound = new Set(['grotto']);
+    state.bellRung = true;
+    state.inventory = { shards: 6, herbs: 3, crystals: 1, coins: 38, tonics: 2 };
+    state.discovered = new Set(['town', 'lake', 'causeway', 'marsh', 'dunes', 'observatory']);
+    state.discoveriesFound = new Set(['grotto', 'hourglass']);
     state.upgrades.sailBoost = true;
-    state.puzzleStep = 3;
-    state.puzzleLit = new Set(['wave', 'bell', 'star']);
+    state.upgrades.duneCompass = true;
     state.routeVisible = false;
-    player.x = 1320; player.y = 1648; player.angle = -1.2; player.facing = 1; player.moving = false;
-    player.walkCycle = 0.6;
-    const skiff = state.vehicles[0];
-    skiff.x = 1085; skiff.y = 1695; skiff.angle = 0.5; skiff.speed = 0; skiff.rider = false;
-    state.camera = { x: 1270, y: 1610, zoom: 1.1 };
-    state.dayFraction = 0.47; // late gold: lanterns lit against deep green
+    const mount = state.vehicles[1];
+    mount.x = 2500; mount.y = 2265; mount.angle = -0.5; mount.speed = 300; mount.rider = true;
+    player.vehicle = mount;
+    player.x = mount.x; player.y = mount.y; player.angle = mount.angle; player.facing = 1; player.moving = true;
+    player.walkCycle = 0.8;
+    state.camera = { x: 2590, y: 2175, zoom: 1.18 };
+    state.dayFraction = 0.44; // late gold over the dunes
     state.prompt = '';
     state.toastTitle = 'DISCOVERY';
-    state.toast = 'Sunken Bell Grotto · Sail Boost +22% speed · +12 coins';
+    state.toast = 'Hourglass Ruin · Dune Compass unlocked · +18 coins';
     state.toastTime = 5;
-    state.regionEffect = { label: 'Off-route · RESONANCE PUZZLE SOLVED', detail: 'Wave → Bell → Star' };
-    for (let i = 0; i < 26; i += 1) {
-      state.particles.trail(1320 + Math.sin(i * 2.4) * 90, 1500 + (i % 7) * 18, 'rgba(255,214,120,0.95)', 5);
+    state.regionEffect = { label: 'Off-route · HIDDEN PLACE FOUND (2/6)', detail: 'The glass turns when the wind drops' };
+    for (let i = 0; i < 30; i += 1) {
+      state.particles.trail(2680 + Math.sin(i * 2.4) * 110, 2050 + (i % 7) * 20, 'rgba(255,214,120,0.95)', 5);
     }
-    // Wind streaks pouring off the skiff's sail: the boost, made visible.
-    for (let i = 0; i < 22; i += 1) {
-      state.particles.trail(1005 + i * 13, 1578 + Math.sin(i * 1.9) * 22, 'rgba(94,234,212,0.95)', 4.6);
-      state.particles.trail(1025 + i * 13, 1636 + Math.cos(i * 1.6) * 18, 'rgba(255,214,120,0.9)', 4.2);
+    for (let i = 0; i < 20; i += 1) {
+      state.particles.trail(mount.x - 60 - i * 13, mount.y + 30 + Math.sin(i * 1.7) * 14, 'rgba(255,226,160,0.9)', 4.6);
     }
     return;
   }
@@ -115,11 +117,11 @@ export function stageScreenshotScene(state, name) {
     // One clear exchange: the player dashes out of the tide ring and lands
     // a sword hit (flash, sparks, damage number) while the Warden, staff
     // raised mid-cast, answers with tide-orbs.
-    player.x = 2905; player.y = 640; player.angle = -0.62; player.facing = 1; player.moving = true;
+    player.x = 2870; player.y = 665; player.angle = -0.62; player.facing = 1; player.moving = true;
     player.attackSwing = 0.26; // blade sweeping up through the arc
     player.dashTime = 0.14; // mid-dash through the tide ring
     const warden = state.enemies.find((e) => e.kind === 'warden');
-    warden.x = 3035; warden.y = 620; warden.health = Math.round(warden.maxHealth * 0.62);
+    warden.x = 3065; warden.y = 640; warden.health = Math.round(warden.maxHealth * 0.62);
     warden.state = 'chase'; warden.phase = 2; warden.attackPose = 1; warden.hurtFlash = 0.22;
     state.floaters = [{
       x: warden.x - 86, y: warden.y - 118, text: '-34', colour: '#ffe9a8',
@@ -138,7 +140,7 @@ export function stageScreenshotScene(state, name) {
     }
     state.particles.burst(warden.x - 40, warden.y - 15, '#ffd166', 16, 230, 0.7, 5);
     state.particles.burst(warden.x - 40, warden.y - 15, '#ffffff', 10, 180, 0.6, 4);
-    state.camera = { x: 2935, y: 690, zoom: 1.3 };
+    state.camera = { x: 2955, y: 655, zoom: 1.12 };
     state.dayFraction = 0.56; // deep violet dusk: Warden aura owns the frame
     state.cinematic = 'boss'; // boss bar + dash prompt only, no minimap/HUD
     state.prompt = 'Dash through the tide ring · Space';
@@ -161,7 +163,7 @@ export function stageScreenshotScene(state, name) {
   player.vehicle = skiff;
   player.x = skiff.x; player.y = skiff.y; player.angle = skiff.angle; player.facing = 1; player.moving = true;
   player.walkCycle = 1.2;
-  state.camera = { x: 1110, y: 1535, zoom: 1.26 };
+  state.camera = { x: 1135, y: 1520, zoom: 1.42 };
   state.dayFraction = 0.52; // blue dusk: deep teal world, amber bell
   state.prompt = '';
   state.regionEffect = { label: '', detail: '' };

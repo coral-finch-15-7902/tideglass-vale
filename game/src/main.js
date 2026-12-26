@@ -3,8 +3,8 @@
 import { VIEW, WORLD, STEP, PLAYER_TUNING, VEHICLE_TUNING, ENEMY_TUNING } from './config.js';
 import { LANDMARKS, NPCS, buildBuildings, scatterProps } from './world-data.js';
 import { paintGroundLayer, isSwimmable, biomeAt, inPoisonPool, onSafeStone } from './terrain.js';
-import { createPlayer, createVehicles, createEnemies, createCollectibles, ParticleField } from './entities.js';
-import { checkQuestAdvance, currentQuest } from './quests.js';
+import { createPlayer, createVehicles, createEnemies, createCollectibles, ParticleField } from './player-vehicles-enemies.js';
+import { checkQuestAdvance, currentQuest } from './quest-chain-and-route.js';
 import { Input } from './input.js';
 import { ValeAudio } from './audio.js';
 import { drawWorld, worldToScreen } from './render-world.js';
@@ -13,7 +13,7 @@ import { stageScreenshotScene } from './shots.js';
 import {
   DISCOVERIES, PUZZLE_LANTERNS, PUZZLE_SEQUENCE, UPGRADE_LABELS,
   createDiscoveryState, describeRegionEffect,
-} from './systems.js';
+} from './discovery-upgrade-region-systems.js';
 import { clamp, distance, angleTo, angleLerp } from './random.js';
 
 const params = new URLSearchParams(window.location.search);
