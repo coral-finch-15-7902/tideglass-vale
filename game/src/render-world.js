@@ -574,7 +574,8 @@ function drawPerson(ctx, state, x, y, colour, name, role, isPlayer = false) {
   const bob = isPlayer && player.moving ? Math.abs(Math.sin(player.walkCycle)) * 4 : Math.sin(state.time * 2 + x * 0.01) * 1.6;
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.scale(z * (isPlayer ? 1.58 : 1.08), z * (isPlayer ? 1.58 : 1.08));
+  const personScale = isPlayer ? (state.cinematic === 'boss' ? 1.22 : 1.58) : 1.08;
+  ctx.scale(z * personScale, z * personScale);
   shadow(ctx, 0, 16, 19);
   const facing = isPlayer ? player.facing : 1;
   ctx.scale(facing, 1);
@@ -834,7 +835,7 @@ function drawEnemy(ctx, state, enemy) {
     ctx.beginPath(); ctx.roundRect(-48, -50 - stomp, 17, 48, 8); ctx.fill();
     ctx.beginPath(); ctx.roundRect(31, -50 - stomp, 17, 48, 8); ctx.fill();
   } else if (enemy.kind === 'warden') {
-    ctx.scale(1.28, 1.28); // a boss should tower over the frame
+    ctx.scale(1.45, 1.45); // a boss should tower over the frame
     shadow(ctx, 0, 34, 62);
     const hover = Math.sin(state.time * 1.8) * 7;
     const aura = ctx.createRadialGradient(0, -70 + hover, 8, 0, -70 + hover, 130 + (enemy.attackPose || 0) * 55);
@@ -846,14 +847,14 @@ function drawEnemy(ctx, state, enemy) {
     ctx.fillStyle = flash ? '#574e8f' : '#2c2a4a';
     ctx.beginPath();
     ctx.moveTo(0, -148 + hover);
-    ctx.quadraticCurveTo(46, -120 + hover, 40, 22);
-    ctx.quadraticCurveTo(18, 8, 0, 24);
-    ctx.quadraticCurveTo(-18, 8, -40, 22);
-    ctx.quadraticCurveTo(-46, -120 + hover, 0, -148 + hover);
+    ctx.quadraticCurveTo(62, -118 + hover, 54, 22);
+    ctx.quadraticCurveTo(22, 8, 0, 24);
+    ctx.quadraticCurveTo(-22, 8, -54, 22);
+    ctx.quadraticCurveTo(-62, -118 + hover, 0, -148 + hover);
     ctx.fill();
     ctx.fillStyle = 'rgba(167,139,250,0.35)';
     ctx.beginPath();
-    ctx.moveTo(0, -148 + hover); ctx.quadraticCurveTo(46, -120 + hover, 40, 22); ctx.lineTo(8, 20); ctx.closePath(); ctx.fill();
+    ctx.moveTo(0, -148 + hover); ctx.quadraticCurveTo(62, -118 + hover, 54, 22); ctx.lineTo(10, 20); ctx.closePath(); ctx.fill();
     // Mask face and tide crown.
     ellipse(ctx, 0, -128 + hover, 24, 28, flash ? '#fff' : '#e8e2f5');
     ellipse(ctx, -9, -132 + hover, 4, 6, '#19b8a6');

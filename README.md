@@ -1,4 +1,4 @@
-# Tideglass Vale — 10 Landmarks · 8 Quests · 6 Hidden Discoveries
+# Tideglass Vale — 10 Landmarks · 8 Quest Chains · 3 Vehicles + Glider
 
 [![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/coral-finch-15-7902/tideglass-vale/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
@@ -56,6 +56,26 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 | G | Glider (unlocked at the observatory) |
 | H / P / R | Help / pause / restart |
 | N | Sound on or off |
+
+## Systems
+
+- **World & Regions** — a 3,600×2,400 procedural vale of ten landmarks and
+  distinct biomes, each with its own rule (lake wind, marsh poison, dune
+  gusts, snow stamina, crystal resonance): `terrain.js`, `world-data.js`,
+  `discovery-upgrade-region-systems.js`.
+- **Quest & NPC** — an eight-quest lantern chain with a gold route across
+  world, minimap and full map, plus six NPCs with dialogue:
+  `quest-chain-and-route.js`, `world-data.js`.
+- **Traversal** — on foot with sprint and dash, then three vehicles
+  (Wind-Skiff, Mossback Mount, Marsh Skiff) and an unlockable glider:
+  `player-vehicles-enemies.js`, `input.js`.
+- **Discovery & Rewards** — six hidden places off the route, a
+  resonance-lantern puzzle, collectibles, tonic crafting and six upgrades
+  (Sail Boost, Wide Lantern, Tonic Mastery, Dune Compass, Crystal Edge,
+  Snow Boots): `discovery-upgrade-region-systems.js`.
+- **Combat** — mouse-aimed swordplay against sprites, wolves and golems,
+  ending in the two-phase Tide Warden boss with tide-orb volleys and
+  exploding tide rings: `player-vehicles-enemies.js`, `render-world.js`.
 
 ## Layout
 

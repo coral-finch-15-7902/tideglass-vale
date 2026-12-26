@@ -83,13 +83,13 @@ function wrapText(ctx, value, maxWidth, size) {
 
 function drawTitleBadge(ctx, state) {
   if (state.cinematic === 'cover') {
-    // Cover title block: name, promise, one quest line. Nothing else.
-    panel(ctx, 16, 14, 470, 104, 18);
-    text(ctx, 'TIDEGLASS VALE', 34, 56, 36, PALETTE.paper, 900, 'left', TITLE_FONT);
-    text(ctx, '10 LANDMARKS · 8 QUESTS · 6 HIDDEN DISCOVERIES', 34, 84, 16.5, PALETTE.gold, 900);
-    const quest = currentQuest(state);
-    text(ctx, quest ? `◆ ${quest.title} — ${quest.target.label}` : '◆ The Vale Rings Again',
-      34, 108, 15.5, '#dff3ff', 800);
+    // Cover information hierarchy: name, quantified promise, world scale,
+    // tagline. No quest description here; quests get their own frame.
+    panel(ctx, 16, 14, 596, 122, 18);
+    text(ctx, 'TIDEGLASS VALE', 34, 50, 31, PALETTE.paper, 900, 'left', TITLE_FONT);
+    text(ctx, '10 LANDMARKS · 8 QUEST CHAINS · 3 VEHICLES + GLIDER', 34, 76, 14.5, PALETTE.gold, 900);
+    text(ctx, '3,600×2,400 WORLD · 6 HIDDEN DISCOVERIES · 6 NPCs · 1 BOSS', 34, 96, 11.5, '#ffffff', 700);
+    text(ctx, 'SAIL THE VALE. AWAKEN THE TIDE.', 34, 118, 13, '#bff5ec', 800);
     return;
   }
   panel(ctx, 16, 14, 348, 52);

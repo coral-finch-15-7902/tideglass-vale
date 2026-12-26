@@ -140,10 +140,10 @@ export function stageScreenshotScene(state, name) {
     }
     state.particles.burst(warden.x - 40, warden.y - 15, '#ffd166', 16, 230, 0.7, 5);
     state.particles.burst(warden.x - 40, warden.y - 15, '#ffffff', 10, 180, 0.6, 4);
-    state.camera = { x: 2955, y: 655, zoom: 1.12 };
+    state.camera = { x: 2948, y: 590, zoom: 1.31 }; // ~17% closer, crown clear of the boss bar
     state.dayFraction = 0.56; // deep violet dusk: Warden aura owns the frame
-    state.cinematic = 'boss'; // boss bar + dash prompt only, no minimap/HUD
-    state.prompt = 'Dash through the tide ring · Space';
+    state.cinematic = 'boss'; // boss bar + one damage number only
+    state.prompt = '';
     state.regionEffect = { label: '', detail: '' };
     return;
   }
@@ -163,7 +163,7 @@ export function stageScreenshotScene(state, name) {
   player.vehicle = skiff;
   player.x = skiff.x; player.y = skiff.y; player.angle = skiff.angle; player.facing = 1; player.moving = true;
   player.walkCycle = 1.2;
-  state.camera = { x: 1135, y: 1520, zoom: 1.42 };
+  state.camera = { x: 1148, y: 1512, zoom: 1.49 }; // bell +5%, skiff a touch larger
   state.dayFraction = 0.52; // blue dusk: deep teal world, amber bell
   state.prompt = '';
   state.regionEffect = { label: '', detail: '' };
